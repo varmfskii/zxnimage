@@ -2,6 +2,8 @@
 
 Convert images into classic Spectrum, TS2068, and ZX Spectrum Next raw screen dumps using a shared `zxnext_gfx` library, a comprehensive CLI (`zxnext_convert.py`), and mode-specific front ends.
 
+Note: This code has been created with the aid of AI
+
 ## Project Structure
 
 * `zxnext_gfx/`: Reusable conversion library (`color.py`, `palettes.py`, `attrs.py`, `dither.py`, `pack.py`, `io.py`).
