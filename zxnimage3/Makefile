@@ -1,7 +1,5 @@
 include image.mk
-TARGETS=libzxntools fonttotiles getpalette imagetoasm paltoasm paltoppm	\
-	pbmtoshr ppmtoscr ppmtoshc ppmtosl2 scrtoppm shctoppm shrtopbm	\
-	sl2toppm
+TARGETS=libzxntools3 ppmtoscr
 TASKS=all clean distclean
 PREFIX=$(CURDIR)
 

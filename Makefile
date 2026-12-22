@@ -12,7 +12,7 @@ default: all
 define doit
 $(1): $(1)-$(2)
 $(1)-$(2):
-	$(MAKE) -C $(2) $(1)
+	+$$(MAKE) -C $(2) $(1)
 endef
 
 x := $(foreach task, $(TASKS), $(eval y = $(foreach tgt, $(TARGETS), $(eval $(call doit,$(task),$(tgt))))))
@@ -25,7 +25,7 @@ install : all
 	rm -f $(PREFIX)/bin/ppmtoslr $(PREFIX)/bin/slrtoppm
 	cd $(PREFIX)/bin && ln -s ppmtosl2 ppmtoslr
 	cd $(PREFIX)/bin && ln -s sl2toppm slrtoppm
-	make -C libzxntools install
+	$(MAKE) -C libzxntools install
 	mkdir -p $(PREFIX)/man/man1 $(PREFIX)/man/man3
 	cp mansrc/*.1 $(PREFIX)/man/man1
 	cp mansrc/*.3 $(PREFIX)/man/man3

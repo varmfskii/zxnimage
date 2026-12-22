@@ -22,21 +22,20 @@ from PIL import Image
 RGB = tuple[int, int, int]
 
 
-def make_grid(bits: int) -> np.ndarray:
+def make_grid(x9bits: boolean) -> np.ndarray:
     """All valid Next colours as an (N, 3) uint8 array: 512 for 9-bit, 256 for 8-bit."""
     lv = [(v * 255 + 3) // 7 for v in range(8)]
-    if bits == 9:
+    if x9bits:
         return np.array(
             [(lv[r], lv[g], lv[b]) for r in range(8) for g in range(8) for b in range(8)],
             dtype=np.uint8,
         )
-    if bits == 8:
+    else:
         blue = [lv[(b2 << 1) | (b2 >> 1)] for b2 in range(4)]
         return np.array(
             [(lv[r], lv[g], blue[b]) for r in range(8) for g in range(8) for b in range(4)],
             dtype=np.uint8,
         )
-    raise ValueError(f"bits must be 8 or 9, got {bits}")
 
 
 def _to_linear(c: np.ndarray) -> np.ndarray:
@@ -75,8 +74,8 @@ def grid_histogram(image: Image.Image, grid: np.ndarray) -> np.ndarray:
     g = grid.astype(np.int32)
     idx = np.empty(len(uniq), dtype=np.int32)
     for i in range(0, len(uniq), 4096):
-        chunk = uniq[i : i + 4096].astype(np.int32)
-        idx[i : i + 4096] = ((chunk[:, None, :] - g[None, :, :]) ** 2).sum(-1).argmin(1)
+        chunk = uniq[i: i + 4096].astype(np.int32)
+        idx[i: i + 4096] = ((chunk[:, None, :] - g[None, :, :]) ** 2).sum(-1).argmin(1)
     return np.bincount(idx, weights=cnt, minlength=len(grid)).astype(np.float64)
 
 
@@ -120,17 +119,17 @@ def _fix_degenerate(centers, assign, dp, wp, present, k) -> np.ndarray:
 
 
 def kmeans_palette(
-    image: Image.Image,
-    n: int,
-    bits: int = 9,
-    metric: str = "oklab",
-    weight_power: float = 1.0,
-    restarts: int = 6,
-    iters: int = 60,
-    seed: int = 0,
+        image: Image.Image,
+        n: int,
+        x9bits: boolean = True,
+        metric: str = "oklab",
+        weight_power: float = 1.0,
+        restarts: int = 6,
+        iters: int = 60,
+        seed: int = 0,
 ) -> list[RGB]:
     """Return up to `n` valid Next colours (sorted dark to light) minimising weighted error."""
-    grid = make_grid(bits)
+    grid = make_grid(x9bits)
     w = grid_histogram(image, grid)
     present = np.flatnonzero(w > 0)
     wp = w[present] ** weight_power
