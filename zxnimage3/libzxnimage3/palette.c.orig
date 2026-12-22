@@ -1,0 +1,459 @@
+#include "zxnimage3.h"
+#include <stdlib.h>
+#include <string.h>
+
+#define HIST9_BINS          512u
+#define ZXN_MAX_PAL_COLORS  257u
+#define ZXN_MAX_ULA_ENTRIES 256u
+
+typedef struct {
+    uint8_t r;
+    uint8_t g;
+    uint8_t b;
+} rgb8_t;
+
+typedef struct {
+    uint16_t idx;
+    uint8_t  r3;
+    uint8_t  g3;
+    uint8_t  b3;
+    uint32_t w;
+} box_item_t;
+
+typedef struct {
+    uint16_t start;
+    uint16_t end;
+} box_t;
+
+static const rgb8_t CLASSIC_16[16] = {
+    {0, 0, 0},       {0, 0, 215},     {215, 0, 0},     {215, 0, 215},
+    {0, 215, 0},     {0, 215, 215},   {215, 215, 0},   {215, 215, 215},
+    {0, 0, 0},       {0, 0, 255},     {255, 0, 0},     {255, 0, 255},
+    {0, 255, 0},     {0, 255, 255},   {255, 255, 0},   {255, 255, 255},
+};
+
+static inline uint8_t q3_u8(uint8_t v) {
+    uint32_t q = ((uint32_t)v * 7u + 127u) / 255u;
+    return (uint8_t)(q > 7u ? 7u : q);
+}
+
+static inline uint8_t q2_u8(uint8_t v) {
+    uint32_t q = ((uint32_t)v * 3u + 127u) / 255u;
+    return (uint8_t)(q > 3u ? 3u : q);
+}
+
+static inline uint8_t expand3(uint8_t q3) {
+    return (uint8_t)(((uint32_t)q3 * 255u + 3u) / 7u);
+}
+
+static inline uint16_t rgb_to_idx9(uint8_t r, uint8_t g, uint8_t b) {
+    return (uint16_t)((q3_u8(r) << 6) | (q3_u8(g) << 3) | q3_u8(b));
+}
+
+static inline rgb8_t idx9_to_rgb(uint16_t idx) {
+    return (rgb8_t){
+        expand3((uint8_t)((idx >> 6) & 7u)),
+        expand3((uint8_t)((idx >> 3) & 7u)),
+        expand3((uint8_t)(idx & 7u)),
+    };
+}
+
+static inline rgb8_t quantize_next_8bit_rgb(rgb8_t c) {
+    uint8_t r3 = q3_u8(c.r);
+    uint8_t g3 = q3_u8(c.g);
+    uint8_t b2 = q2_u8(c.b);
+    uint8_t b3 = (uint8_t)((b2 << 1) | (b2 >> 1));
+    return (rgb8_t){expand3(r3), expand3(g3), expand3(b3)};
+}
+
+static inline uint8_t rgb_to_next_8bit_byte(rgb8_t c) {
+    return (uint8_t)((q3_u8(c.r) << 5) | (q3_u8(c.g) << 2) | q2_u8(c.b));
+}
+
+static inline uint8_t rgb_to_ulaplus_byte(rgb8_t c) {
+    return (uint8_t)((q3_u8(c.g) << 5) | (q3_u8(c.r) << 2) | q2_u8(c.b));
+}
+
+static inline void rgb_to_next_9bit_bytes(rgb8_t c, uint8_t *b0, uint8_t *b1) {
+    uint8_t r3 = q3_u8(c.r);
+    uint8_t g3 = q3_u8(c.g);
+    uint8_t b3 = q3_u8(c.b);
+    *b0 = (uint8_t)((r3 << 5) | (g3 << 2) | (b3 >> 1));
+    *b1 = (uint8_t)(b3 & 0x01u);
+}
+
+static void build_hist9(rgb_t img, uint32_t hist[HIST9_BINS]) {
+    memset(hist, 0, HIST9_BINS * sizeof(hist[0]));
+    if (!img.px || img.w <= 0 || img.h <= 0)
+        return;
+
+    size_t n = (size_t)img.w * (size_t)img.h;
+    for (size_t i = 0; i < n; i++) {
+        rgba_t px = img.px[i];
+        hist[rgb_to_idx9(px.r, px.g, px.b)]++;
+    }
+}
+
+static void classic_16_entries(rgb8_t out[16], const rgb8_t *bright_black) {
+    memcpy(out, CLASSIC_16, sizeof(CLASSIC_16));
+    if (bright_black)
+        out[8] = *bright_black;
+}
+
+static uint8_t resolve_ulanext_mask_c(ulactx_t ula) {
+    static const struct {
+        uint8_t  mask;
+        uint32_t inks;
+        uint32_t papers;
+    } tiers[] = {
+        {0x01u, 2,   128},
+        {0x03u, 4,   64},
+        {0x07u, 8,   32},
+        {0x0Fu, 16,  16},
+        {0x1Fu, 32,  8},
+        {0x3Fu, 64,  4},
+        {0x7Fu, 128, 2},
+        {0xFFu, 256, 1},
+    };
+
+    if (ula.ink_colors > 0) {
+        uint32_t n = 2;
+        while (n < ula.ink_colors && n < 256)
+            n <<= 1;
+        for (size_t i = 0; i < sizeof(tiers) / sizeof(tiers[0]); i++) {
+            if (tiers[i].inks == n)
+                return tiers[i].mask;
+        }
+        return 0xFFu;
+    }
+    if (ula.pap_colors > 0) {
+        uint32_t n = 1;
+        while (n < ula.pap_colors && n < 128)
+            n <<= 1;
+        for (size_t i = 0; i < sizeof(tiers) / sizeof(tiers[0]); i++) {
+            if (tiers[i].papers == n)
+                return tiers[i].mask;
+        }
+        return 0xFFu;
+    }
+    return 0x0Fu;
+}
+
+static int g_sort_axis = 0;
+
+static int cmp_box_item(const void *a, const void *b) {
+    const box_item_t *x = (const box_item_t *)a;
+    const box_item_t *y = (const box_item_t *)b;
+    int vx = (g_sort_axis == 0) ? x->r3 : (g_sort_axis == 1) ? x->g3 : x->b3;
+    int vy = (g_sort_axis == 0) ? y->r3 : (g_sort_axis == 1) ? y->g3 : y->b3;
+    if (vx != vy)
+        return vx - vy;
+    return (int)x->idx - (int)y->idx;
+}
+
+static int cmp_idx_by_hist_desc(const uint32_t hist[HIST9_BINS], uint16_t a, uint16_t b) {
+    if (hist[b] != hist[a])
+        return (hist[b] > hist[a]) ? 1 : -1;
+    return (int)a - (int)b;
+}
+
+static size_t median_cut_9bit(const uint32_t hist[HIST9_BINS], size_t target_count, rgb8_t *out) {
+    box_item_t items[HIST9_BINS];
+    size_t n_items = 0;
+
+    for (uint16_t idx = 0; idx < HIST9_BINS; idx++) {
+        if (hist[idx] == 0)
+            continue;
+        items[n_items++] = (box_item_t){
+            .idx = idx,
+            .r3  = (uint8_t)((idx >> 6) & 7u),
+            .g3  = (uint8_t)((idx >> 3) & 7u),
+            .b3  = (uint8_t)(idx & 7u),
+            .w   = hist[idx],
+        };
+    }
+
+    if (n_items == 0) {
+        out[0] = (rgb8_t){0, 0, 0};
+        return 1;
+    }
+
+    if (target_count > ZXN_MAX_ULA_ENTRIES)
+        target_count = ZXN_MAX_ULA_ENTRIES;
+
+    box_t *boxes = calloc(target_count, sizeof(*boxes));
+    if (!boxes) {
+        out[0] = idx9_to_rgb(items[0].idx);
+        return 1;
+    }
+
+    size_t n_boxes = 1;
+    boxes[0] = (box_t){0, (uint16_t)n_items};
+
+    while (n_boxes < target_count) {
+        size_t best_i = (size_t)-1;
+        int best_span = -1;
+        int best_axis = 0;
+
+        for (size_t i = 0; i < n_boxes; i++) {
+            uint16_t s = boxes[i].start;
+            uint16_t e = boxes[i].end;
+            if (e - s < 2)
+                continue;
+
+            uint8_t min_r = 7, max_r = 0, min_g = 7, max_g = 0, min_b = 7, max_b = 0;
+            for (uint16_t k = s; k < e; k++) {
+                if (items[k].r3 < min_r) min_r = items[k].r3;
+                if (items[k].r3 > max_r) max_r = items[k].r3;
+                if (items[k].g3 < min_g) min_g = items[k].g3;
+                if (items[k].g3 > max_g) max_g = items[k].g3;
+                if (items[k].b3 < min_b) min_b = items[k].b3;
+                if (items[k].b3 > max_b) max_b = items[k].b3;
+            }
+
+            int sr = (int)max_r - (int)min_r;
+            int sg = (int)max_g - (int)min_g;
+            int sb = (int)max_b - (int)min_b;
+            int span = sr;
+            int axis = 0;
+            if (sg > span) { span = sg; axis = 1; }
+            if (sb > span) { span = sb; axis = 2; }
+
+            if (span > best_span) {
+                best_span = span;
+                best_i = i;
+                best_axis = axis;
+            }
+        }
+
+        if (best_i == (size_t)-1 || best_span <= 0)
+            break;
+
+        box_t b = boxes[best_i];
+        g_sort_axis = best_axis;
+        qsort(items + b.start, (size_t)(b.end - b.start), sizeof(items[0]), cmp_box_item);
+
+        uint64_t total_w = 0;
+        for (uint16_t k = b.start; k < b.end; k++)
+            total_w += items[k].w;
+
+        double half_w = (double)total_w * 0.5;
+        double acc = 0.0;
+        uint16_t split = (uint16_t)(b.start + 1);
+        for (uint16_t k = b.start; k < (uint16_t)(b.end - 1); k++) {
+            acc += (double)items[k].w;
+            if (acc >= half_w) {
+                split = (uint16_t)(k + 1);
+                break;
+            }
+        }
+
+        boxes[best_i].end = split;
+        boxes[n_boxes++] = (box_t){split, b.end};
+    }
+
+    size_t out_n = 0;
+    for (size_t i = 0; i < n_boxes && out_n < target_count; i++) {
+        uint16_t s = boxes[i].start;
+        uint16_t e = boxes[i].end;
+        uint64_t w_sum = 0, r_acc = 0, g_acc = 0, b_acc = 0;
+        for (uint16_t k = s; k < e; k++) {
+            w_sum += items[k].w;
+            r_acc += (uint64_t)items[k].r3 * items[k].w;
+            g_acc += (uint64_t)items[k].g3 * items[k].w;
+            b_acc += (uint64_t)items[k].b3 * items[k].w;
+        }
+        rgb8_t c;
+        if (w_sum > 0) {
+            c = (rgb8_t){
+                expand3((uint8_t)((r_acc + w_sum / 2u) / w_sum)),
+                expand3((uint8_t)((g_acc + w_sum / 2u) / w_sum)),
+                expand3((uint8_t)((b_acc + w_sum / 2u) / w_sum)),
+            };
+        } else {
+            c = idx9_to_rgb(items[s].idx);
+        }
+        out[out_n++] = c;
+    }
+
+    free(boxes);
+    return out_n;
+}
+
+static pal_t pack_entries(const rgb8_t *entries, size_t n, int ulaplus, uint8_t x9bit) {
+    pal_t pal = {0};
+    if (!entries || n == 0)
+        return pal;
+
+    if (ulaplus) {
+        pal.dat = malloc(n);
+        if (!pal.dat)
+            return pal;
+        pal.l = n;
+        for (size_t i = 0; i < n; i++)
+            pal.dat[i] = rgb_to_ulaplus_byte(entries[i]);
+        return pal;
+    }
+
+    if (x9bit) {
+        pal.dat = malloc(n * 2u);
+        if (!pal.dat)
+            return pal;
+        pal.l = n;
+        for (size_t i = 0; i < n; i++)
+            rgb_to_next_9bit_bytes(entries[i], &pal.dat[i * 2u], &pal.dat[i * 2u + 1u]);
+        return pal;
+    }
+
+    pal.dat = malloc(n);
+    if (!pal.dat)
+        return pal;
+    pal.l = n;
+    for (size_t i = 0; i < n; i++)
+        pal.dat[i] = rgb_to_next_8bit_byte(entries[i]);
+    return pal;
+}
+
+static void fill_ranked_indices(const uint32_t hist[HIST9_BINS], uint16_t ranked[HIST9_BINS]) {
+    for (uint16_t i = 0; i < HIST9_BINS; i++)
+        ranked[i] = i;
+
+    /* Simple selection/insertion over 512 bins is fast and keeps qsort context-free */
+    for (size_t i = 1; i < HIST9_BINS; i++) {
+        uint16_t cur = ranked[i];
+        size_t j = i;
+        while (j > 0 && cmp_idx_by_hist_desc(hist, ranked[j - 1], cur) > 0) {
+            ranked[j] = ranked[j - 1];
+            j--;
+        }
+        ranked[j] = cur;
+    }
+}
+
+pal_t make_ula_pal(rgb_t img, ulactx_t ula) {
+    uint32_t hist[HIST9_BINS];
+    build_hist9(img, hist);
+
+    rgb8_t entries[ZXN_MAX_ULA_ENTRIES];
+    size_t n = 0;
+
+    if (ula.dither == DIT_NONE) {
+        n = median_cut_9bit(hist, ZXN_MAX_ULA_ENTRIES, entries);
+    } else {
+        rgb8_t base16[16];
+        classic_16_entries(base16, NULL);
+        for (size_t i = 0; i < 16; i++)
+            entries[n++] = ula.x9bit ? base16[i] : quantize_next_8bit_rgb(base16[i]);
+
+        rgb8_t cut[ZXN_MAX_ULA_ENTRIES];
+        size_t cut_n = median_cut_9bit(hist, ZXN_MAX_ULA_ENTRIES, cut);
+        for (size_t i = 0; i < cut_n && n < ZXN_MAX_ULA_ENTRIES; i++) {
+            rgb8_t cand = ula.x9bit ? cut[i] : quantize_next_8bit_rgb(cut[i]);
+            int dup = 0;
+            for (size_t j = 0; j < n; j++) {
+                if (entries[j].r == cand.r && entries[j].g == cand.g && entries[j].b == cand.b) {
+                    dup = 1;
+                    break;
+                }
+            }
+            if (!dup)
+                entries[n++] = cand;
+        }
+    }
+
+    uint16_t ranked[HIST9_BINS];
+    fill_ranked_indices(hist, ranked);
+    for (size_t i = 0; i < HIST9_BINS && n < ZXN_MAX_ULA_ENTRIES; i++) {
+        if (hist[ranked[i]] == 0)
+            break;
+        rgb8_t cand = idx9_to_rgb(ranked[i]);
+        if (!ula.x9bit)
+            cand = quantize_next_8bit_rgb(cand);
+        int dup = 0;
+        for (size_t j = 0; j < n; j++) {
+            if (entries[j].r == cand.r && entries[j].g == cand.g && entries[j].b == cand.b) {
+                dup = 1;
+                break;
+            }
+        }
+        if (!dup)
+            entries[n++] = cand;
+    }
+
+    while (n < ZXN_MAX_ULA_ENTRIES)
+        entries[n++] = (rgb8_t){0, 0, 0};
+
+    return pack_entries(entries, ZXN_MAX_ULA_ENTRIES, 0, ula.x9bit);
+}
+
+pal_t make_ulaplus_pal(rgb_t img, ulactx_t ula) {
+    (void)ula;
+    uint32_t hist[HIST9_BINS];
+    build_hist9(img, hist);
+
+    uint16_t ranked[HIST9_BINS];
+    fill_ranked_indices(hist, ranked);
+
+    rgb8_t entries[64];
+    size_t active = 0;
+    for (size_t i = 0; i < HIST9_BINS && active < 64; i++) {
+        if (hist[ranked[i]] == 0)
+            break;
+        entries[active++] = quantize_next_8bit_rgb(idx9_to_rgb(ranked[i]));
+    }
+    if (active == 0) {
+        for (size_t i = 0; i < 64; i++)
+            entries[i] = quantize_next_8bit_rgb(CLASSIC_16[i % 16]);
+    } else {
+        for (size_t i = active; i < 64; i++)
+            entries[i] = entries[i % active];
+    }
+
+    return pack_entries(entries, 64, 1, 0);
+}
+
+pal_t make_ulanext_pal(rgb_t img, ulactx_t ula) {
+    uint32_t hist[HIST9_BINS];
+    build_hist9(img, hist);
+
+    uint16_t ranked[HIST9_BINS];
+    fill_ranked_indices(hist, ranked);
+
+    uint8_t mask = resolve_ulanext_mask_c(ula);
+
+    rgb8_t inks[ZXN_MAX_ULA_ENTRIES];
+    size_t n_ink = 0;
+    for (size_t i = 0; i < HIST9_BINS && n_ink < ZXN_MAX_ULA_ENTRIES; i++) {
+        if (hist[ranked[i]] == 0)
+            break;
+        rgb8_t c = idx9_to_rgb(ranked[i]);
+        inks[n_ink++] = ula.x9bit ? c : quantize_next_8bit_rgb(c);
+    }
+    while (n_ink < ZXN_MAX_ULA_ENTRIES)
+        inks[n_ink++] = (rgb8_t){0, 0, 0};
+
+    if (mask == 0xFFu) {
+        rgb8_t shared_paper = (hist[ranked[0]] > 0)
+            ? quantize_next_8bit_rgb(idx9_to_rgb(ranked[0]))
+            : (rgb8_t){0, 0, 0};
+
+        size_t ink_bytes = ula.x9bit ? (ZXN_MAX_ULA_ENTRIES * 2u) : ZXN_MAX_ULA_ENTRIES;
+        pal_t pal = {0};
+        pal.dat = malloc(ink_bytes + 1u);
+        if (!pal.dat)
+            return pal;
+        pal.l = ZXN_MAX_PAL_COLORS;
+
+        if (ula.x9bit) {
+            for (size_t i = 0; i < ZXN_MAX_ULA_ENTRIES; i++)
+                rgb_to_next_9bit_bytes(inks[i], &pal.dat[i * 2u], &pal.dat[i * 2u + 1u]);
+        } else {
+            for (size_t i = 0; i < ZXN_MAX_ULA_ENTRIES; i++)
+                pal.dat[i] = rgb_to_next_8bit_byte(inks[i]);
+        }
+        pal.dat[ink_bytes] = rgb_to_next_8bit_byte(shared_paper);
+        return pal;
+    }
+
+    return pack_entries(inks, ZXN_MAX_ULA_ENTRIES, 0, ula.x9bit);
+}
