@@ -4,18 +4,21 @@ endif
 
 OBJS := shctoppm.o
 
-all: libzxnimage shctoppm
+all: libretroimage libzxnimage shctoppm
 
-shctoppm: $(OBJS) libzxnimage
-	$(CC) -o $@ $(OBJS) ../libzxnimage/libzxnimage.a -lm
+shctoppm: $(OBJS) libretroimage libzxnimage
+	$(CC) -o $@ $(OBJS) ../libzxnimage/libzxnimage.a ../libretroimage/libretroimage.a -lm
 
 shctoppm.o: shctoppm.c ../libzxnimage/conv.h
 	$(CC) $(CFLAGS) -I../libzxnimage -c -o $@ $<
 
-libzxnimage:
+libretroimage:
+	$(MAKE) -C ../libretroimage libretroimage.a
+
+libzxnimage: libretroimage
 	$(MAKE) -C ../libzxnimage libzxnimage.a
 
-.PHONY : all clean distclean libzxnimage
+.PHONY : all clean distclean libretroimage libzxnimage
 
 clean :
 	$(RM) $(OBJS) *~

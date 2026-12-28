@@ -4,18 +4,21 @@ endif
 
 OBJS := pptonxi.o
 
-all: libzxnimage pptonxi
+all: libretroimage libzxnimage pptonxi
 
-pptonxi: $(OBJS) libzxnimage
-	$(CC) -o $@ $(OBJS) ../libzxnimage/libzxnimage.a -lm
+pptonxi: $(OBJS) libretroimage libzxnimage
+	$(CC) -o $@ $(OBJS) ../libzxnimage/libzxnimage.a ../libretroimage/libretroimage.a -lm
 
 pptonxi.o: pptonxi.c ../libzxnimage/conv.h
 	$(CC) $(CFLAGS) -I../libzxnimage -c -o $@ $<
 
-libzxnimage:
+libretroimage:
+	$(MAKE) -C ../libretroimage libretroimage.a
+
+libzxnimage: libretroimage
 	$(MAKE) -C ../libzxnimage libzxnimage.a
 
-.PHONY : all clean distclean libzxnimage
+.PHONY : all clean distclean libretroimage libzxnimage
 
 clean :
 	$(RM) $(OBJS) *~

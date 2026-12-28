@@ -4,18 +4,21 @@ endif
 
 OBJS := radtoppm.o
 
-all: libzxnimage radtoppm
+all: libretroimage libzxnimage radtoppm
 
-radtoppm: $(OBJS) libzxnimage
-	$(CC) -o $@ $(OBJS) ../libzxnimage/libzxnimage.a -lm
+radtoppm: $(OBJS) libretroimage libzxnimage
+	$(CC) -o $@ $(OBJS) ../libzxnimage/libzxnimage.a ../libretroimage/libretroimage.a -lm
 
 radtoppm.o: radtoppm.c ../libzxnimage/conv.h
 	$(CC) $(CFLAGS) -I../libzxnimage -c -o $@ $<
 
-libzxnimage:
+libretroimage:
+	$(MAKE) -C ../libretroimage libretroimage.a
+
+libzxnimage: libretroimage
 	$(MAKE) -C ../libzxnimage libzxnimage.a
 
-.PHONY : all clean distclean libzxnimage
+.PHONY : all clean distclean libretroimage libzxnimage
 
 clean :
 	$(RM) $(OBJS) *~

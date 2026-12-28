@@ -17,14 +17,6 @@ void fit_size(int *bank, int len, int size, int fill)
         bank[i] = fill;
 }
 
-int find_int(const int *arr, int n, int v)
-{
-    for (int i = 0; i < n; i++)
-        if (arr[i] == v)
-            return 1;
-    return 0;
-}
-
 int build_helper_9bit(const rgb_t *img, rgb_t *out)
 {
     *out = zxn_image_alloc(img->x, img->y);

@@ -1,15 +1,15 @@
 /*
- * libzxnimage - C implementation of the algorithms used by the Python
- * zxnext_converter (zxnext_gfx) package.
+ * libzxnimage - ZX Spectrum Next image library.
  *
- * Covers colour quantization, palette selection (legacy median-cut plus
- * k-means / cube / grid methods), ULANext ink/paper bank solvers, ULAplus,
- * attribute selection, the legacy dithers and the newer dithering engine,
- * screen packing and palette serialization.
+ * Covers the zxnext_converter algorithms and the ZX-specific parts of the old
+ * libzxntools API: ULAplus, ULANext, attribute selection, Next palette
+ * encoding, screen packing and the screen converter engine. Generic image,
+ * palette and dithering support comes from libretroimage.
  */
 #ifndef ZXNIMAGE_H
 #define ZXNIMAGE_H
 
+#include "../libretroimage/retroimage.h"
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -18,64 +18,41 @@
 extern "C" {
 #endif
 
-#define ZXN_MAX_PALETTE_COLORS 257
+#define ZXN_MAX_PALETTE_COLORS RETRO_MAX_PALETTE_COLORS
 #define ZXN_MAX_ULA_ENTRIES 256
 
-/* libzxntools pixel type, macros and palette values */
-#define R 0
-#define G 1
-#define B 2
-#define A 3
-#define PAL3TO8(X) ((((int)(X)) * 510 + 7) / 14)
-#define PAL8TO3(X) ((((int)(X)) * 14 + 255) / 510)
+/* Library version. ZXNV and ZXND are the compatibility names. The data and
+ * functions report the version of the loaded library at run time. */
+#define ZXNV 0x030000
+#define ZXND "20261228"
+#define ZXNIMAGE_VERSION ZXNV
+#define ZXNIMAGE_VERSION_MAJOR 3
+#define ZXNIMAGE_VERSION_MINOR 0
+#define ZXNIMAGE_VERSION_PATCH 0
+#define ZXNIMAGE_VERSION_STRING "3.00.00"
+#define ZXNIMAGE_DATE ZXND
+
+typedef retro_version_t zxn_version_t;
+extern const retro_version_t zxn_image_version;
+const retro_version_t *zxn_version_info(void);
+int libzxnimagever(int print);
+
+/* ZX ULA/TS2068 palette initializer */
 #define ULACOLOURS \
     { 0xff000000, 0xffb60000, 0xff0000b6, 0xffb600b6, \
       0xff00b600, 0xffb6b600, 0xff00b6b6, 0xffb6b6b6, \
       0xff000000, 0xffff0000, 0xff0000ff, 0xffff00ff, \
       0xff00ff00, 0xffffff00, 0xff00ffff, 0xffffffff }
 
-/* One RGBA pixel, or the same bytes packed in a 32-bit word. */
-typedef union rgba_t {
-    uint32_t rgba;
-    uint8_t p[4];
-} rgba_t;
-
-/* Image with one pointer per row. gray != 0 selects gdat (8-bit pixels);
- * otherwise dat holds rgba_t rows. x and y are the width and height. */
-typedef struct rgb_t {
-    int gray;
-    union {
-        rgba_t **dat;
-        uint8_t **gdat;
-    };
-    int x, y;
-} rgb_t;
-
-/* Palette with l entries in dat. */
-typedef struct pal_t {
-    rgba_t *dat;
-    int l;
-} pal_t;
-
-/* Indexed image with one palette index per pixel in dat, plus its palette. */
-typedef struct ixed_t {
-    uint8_t **dat;
-    pal_t pal;
-    int x, y;
-} ixed_t;
-
-/* Bitmap with packed rows in dat. x and y are the width and height. */
-typedef struct bm_t {
-    uint8_t **dat;
-    int x, y;
-} bm_t;
+/* Compatibility names for the generic types and values. */
+typedef retro_rgb8_t zxn_rgb8_t;
+typedef retro_metric_t zxn_metric_t;
+#define ZXN_METRIC_OKLAB RETRO_METRIC_OKLAB
+#define ZXN_METRIC_LINEAR RETRO_METRIC_LINEAR
+#define ZXN_METRIC_RGB RETRO_METRIC_RGB
+typedef retro_dither_options_t zxn_dither_options_t;
 
 /* ------------------------------------------------------------------ colour */
-
-/* Small unpacked 8-bit RGB triple. */
-typedef struct {
-    uint8_t r, g, b;
-} zxn_rgb8_t;
 
 /* Snap a colour to the 9-bit (3:3:3) grid. Alpha becomes 255. */
 rgba_t zxn_quantize_9bit(rgba_t c);
@@ -101,36 +78,6 @@ int zxn_resolve_ulanext_mask(int ink_colors, int paper_colors, uint8_t *mask);
  * Returns 0 on success, -1 if unknown mask. */
 int zxn_ulanext_tier(uint8_t mask, int *n_ink, int *n_paper);
 
-/* ----------------------------------------------------------- dither names */
-
-/* Canonical name for an algorithm name or alias, or NULL if unknown. */
-const char *zxn_dither_canonical(const char *name);
-/* Non-zero if the name is one of the original four legacy dithers. */
-int zxn_dither_is_legacy(const char *name);
-/* 0 = none, 1 = two-color (threshold), 2 = multicolor (error diffusion),
- * -1 = unknown name. */
-int zxn_dither_classify(const char *name);
-
-/* ------------------------------------------------------------ image utils */
-
-/* Allocate a zeroed image with alpha set to 255. Returns x = y = 0 and
- * dat = NULL on error. */
-rgb_t zxn_image_alloc(int w, int h);
-/* Free an image and clear the rgb_t to zero. */
-void zxn_image_free(rgb_t *img);
-/* Load a P3 or P6 PPM file. Alpha becomes 255. Returns 0 on success, -1 on
- * error; on error *out is not changed. */
-int zxn_image_load_ppm(const char *path, rgb_t *out);
-/* Save an image as a binary P6 PPM file. Returns 0 on success, -1 on error. */
-int zxn_image_save_ppm(const char *path, const rgb_t *img);
-/* Center-crop src to the target aspect ratio and allocate out.
- * Returns 0 on success, -1 on error. */
-int zxn_image_crop_aspect(const rgb_t *src, int target_w, int target_h,
-                          rgb_t *out);
-/* Resize src to w by h with bilinear sampling and allocate out.
- * Returns 0 on success, -1 on error. */
-int zxn_image_resize(const rgb_t *src, int w, int h, rgb_t *out);
-
 /* -------------------------------------------------------- classic palette */
 
 /* Build the 16-colour ULA/TS2068 palette. out[8] becomes bright_black. */
@@ -150,13 +97,6 @@ typedef enum {
     ZXN_METHOD_INDEPENDENT,
     ZXN_METHOD_PAPER
 } zxn_method_t;
-
-/* Colour distance metric. */
-typedef enum {
-    ZXN_METRIC_OKLAB = 0,
-    ZXN_METRIC_LINEAR,
-    ZXN_METRIC_RGB
-} zxn_metric_t;
 
 /* Options for zxn_choose_palette. Zero fields select the method defaults. */
 typedef struct {
@@ -325,24 +265,19 @@ int zxn_legacy_dither_error_diffusion(const rgb_t *img,
 
 /* ------------------------------------------------------ new dither engine */
 
-/* Options for the newer dithering engine. Call zxn_dither_options_init or
- * zxn_dither_options_default before use. */
-typedef struct {
-    char algorithm[24];      /* canonical algorithm, "bayer" becomes "bayer8" */
-    int linear;              /* mix in linear light (default 1) */
-    int serpentine;          /* alternate scan direction (default 1) */
-    double strength;         /* 0..2, default 1.0 */
-    double error_clamp;      /* mixing-space error clamp, default 0.3 */
-    double pair_beta;        /* palette ordered pair penalty, default 0.25 */
-    int pair_candidates;     /* default 12 */
-    uint32_t seed;
-} zxn_dither_options_t;
-
 /* Fill opt with defaults and the canonical form of algorithm.
  * Returns 0 on success, -1 on NULL opt or unknown algorithm. */
 int zxn_dither_options_init(zxn_dither_options_t *opt, const char *algorithm);
 /* Fill opt with default options ("floyd-steinberg"). Does nothing if NULL. */
 void zxn_dither_options_default(zxn_dither_options_t *opt);
+
+/* Canonical name for an algorithm name or alias, or NULL if unknown. */
+const char *zxn_dither_canonical(const char *name);
+/* Non-zero if the name is one of the original four legacy dithers. */
+int zxn_dither_is_legacy(const char *name);
+/* 0 = none, 1 = two-color (threshold), 2 = multicolor (error diffusion),
+ * -1 = unknown name. */
+int zxn_dither_classify(const char *name);
 
 /* Threshold maps */
 /* Fill out with an n by n Bayer matrix of ranks 0..n*n-1 in row-major order.
@@ -442,83 +377,41 @@ int zxn_build_ulanext_extension(uint8_t mask, const rgba_t *ink_bank, int ink_n,
 /* Encode a 64-colour ULAplus palette to 64 palette bytes. Returns 0/-1. */
 int zxn_build_ulaplus_extension(const rgba_t pal64[64], uint8_t out[64]);
 
+/* ------------------------------------------------------------ image utils */
+
+/* Allocate a zeroed image with alpha set to 255. Returns x = y = 0 and
+ * dat = NULL on error. */
+rgb_t zxn_image_alloc(int w, int h);
+/* Free an image and clear the rgb_t to zero. */
+void zxn_image_free(rgb_t *img);
+/* Load a P3 or P6 PPM file. Alpha becomes 255. Returns 0 on success, -1 on
+ * error; on error *out is not changed. */
+int zxn_image_load_ppm(const char *path, rgb_t *out);
+/* Save an image as a binary P6 PPM file. Returns 0 on success, -1 on error. */
+int zxn_image_save_ppm(const char *path, const rgb_t *img);
+/* Center-crop src to the target aspect ratio and allocate out.
+ * Returns 0 on success, -1 on error. */
+int zxn_image_crop_aspect(const rgb_t *src, int target_w, int target_h,
+                          rgb_t *out);
+/* Resize src to w by h with bilinear sampling and allocate out.
+ * Returns 0 on success, -1 on error. */
+int zxn_image_resize(const rgb_t *src, int w, int h, rgb_t *out);
+
 /* ------------------------------------------- libzxntools compatibility API */
 
-#define ZXNV 0x030000
-#define ZXND "20261228"
-
-struct pam;
-
-/* Allocate a bitmap of x by y pixels with packed rows. Returns zeroed
- * bm_t on failure. */
-bm_t new_bm(int x, int y);
-/* Read a PBM bitmap from an open PAM stream. Returns zeroed bm_t on error. */
-bm_t readbm(struct pam *in);
-/* Squared RGB distance between two colours. */
-int col_dist(rgba_t a, rgba_t b);
-/* Weighted distance between a gray byte and a colour. */
-int col_distg(uint8_t a, rgba_t b);
-/* Return the legacy verbose level. */
-int get_verbose(void);
-/* Return the library version number. Print it to stderr when print != 0. */
-int libzxntoolsver(int print);
-/* Allocate an indexed image of x by y pixels with a d-entry palette.
- * Returns zeroed ixed_t on failure. */
-ixed_t new_ixed(int x, int y, int d);
-/* Read an image from an open PAM stream and map it to pal. Returns zeroed
- * ixed_t on error. */
-ixed_t readixed(struct pam *in, pal_t pal);
-/* Map an RGB image to palette indices and copy pal into the result.
- * Returns zeroed ixed_t on error. */
-ixed_t rgb2index(rgb_t rgb, pal_t pal);
-/* Allocate a palette of d entries. Returns dat = NULL and l = 0 on failure. */
-pal_t new_pal(int d);
 /* Build a standard palette: n = 1 (2 colours), 2 (4 colours), 4 (16 ULA
  * colours) or 8 (256 colours). Unsupported n returns an empty palette. */
 pal_t palette(int n);
-/* Read len rgba_t entries from palfile. Returns an empty palette on short
- * read or error. */
-pal_t readpal(int len, FILE *palfile);
-/* Subsample an image starting at xoff, yoff with steps xstep, ystep. */
-rgb_t decimate(rgb_t in, int xoff, int yoff, int xstep, int ystep);
-/* Allocate an image of x by y pixels. gray != 0 allocates 8-bit grayscale
- * pixels; gray == 0 allocates rgba_t pixels. Returns zeroed fields on error. */
-rgb_t new_rgb(int x, int y, int gray);
-/* Read an RGB or grayscale image from an open PAM stream. Returns zeroed
- * rgb_t on error. */
-rgb_t readrgb(struct pam *in);
 /* Check a PLUS3DOS header and checksum. Returns the payload size, or 0 if the
  * header is not valid. */
 uint32_t plus3dos(uint8_t *buf);
-/* Free a bitmap. */
-void free_bm(bm_t i);
-/* Free an indexed image and its palette. */
-void free_ixed(ixed_t i);
-/* Free a palette allocation. */
-void free_pal(pal_t p);
-/* Free an RGB or grayscale image allocation. */
-void free_rgb(rgb_t r);
 /* Write up to 256 palette entries as 9-bit Next palette bytes. */
 void nextpal(pal_t pal, FILE *out);
-/* Set the legacy verbose level. */
-void set_verbose(int v);
-/* Print palette entries to out. */
-void showpal(pal_t pal, FILE *out);
-/* Write an indexed image as PGM (gray != 0) or PPM (gray == 0). */
-void writeixed(ixed_t v, int gray, FILE *out);
-/* Write a bitmap as a P4 PBM file. */
-void writebm(bm_t bm, FILE *out);
-/* Write pal.l raw rgba_t entries to out. */
-void writepal(pal_t pal, FILE *out);
 /* Write raw indexed bytes at width by height and depth bits per pixel.
  * swap != 0 swaps the pixel order within each byte. */
 void writezxn(ixed_t ixed, int width, int height, int depth, int swap, FILE *out);
-/* Write an image as a P5 PGM (gray != 0) or P6 PPM (gray == 0). */
-void writergb(rgb_t v, FILE *out);
-/* Return the index of the nearest palette colour to color. */
-int palix(rgba_t color, pal_t pal);
-/* Return the index of the nearest palette colour to a gray byte. */
-int palixg(uint8_t gray, pal_t pal);
+/* Return the library version number. Print it to stderr when print != 0. */
+int libzxntoolsver(int print);
 
 #ifdef __cplusplus
 }

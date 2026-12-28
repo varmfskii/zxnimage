@@ -1,5 +1,5 @@
 #include "../zxntools.h"
-#include "../src/legacy_pam.h"
+#include "../../libretroimage/src/legacy_pam.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -306,6 +306,16 @@ static void test_writers_and_packing(void)
     free_ixed(ixed);
     free_pal(p);
     CHECK(libzxntoolsver(0) == ZXNV, "libzxntoolsver value");
+    const retro_version_t *ver = zxn_version_info();
+    CHECK(ver == &zxn_image_version, "zxn version data pointer");
+    CHECK(ver->code == ZXNIMAGE_VERSION && ver->code == ZXNV &&
+          ver->major == 3 && ver->minor == 0 && ver->patch == 0,
+          "zxn version data values");
+    CHECK(strcmp(ver->name, "libzxnimage") == 0 &&
+          strcmp(ver->string, ZXNIMAGE_VERSION_STRING) == 0 &&
+          strcmp(ver->date, ZXND) == 0, "zxn version data strings");
+    CHECK(libzxnimagever(0) == (int)ZXNIMAGE_VERSION,
+          "libzxnimagever value");
 }
 
 int main(void)

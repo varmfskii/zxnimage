@@ -5,24 +5,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-rgba_t idx9_rgb(uint16_t idx)
-{
-    rgba_t c;
-    c.p[R] = (uint8_t)PAL3TO8((idx >> 6) & 7u);
-    c.p[G] = (uint8_t)PAL3TO8((idx >> 3) & 7u);
-    c.p[B] = (uint8_t)PAL3TO8(idx & 7u);
-    c.p[A] = 255;
-    return c;
-}
-
-int rgb_in_list(const rgba_t *list, int n, rgba_t c)
-{
-    for (int i = 0; i < n; i++)
-        if (list[i].p[R] == c.p[R] && list[i].p[G] == c.p[G] && list[i].p[B] == c.p[B])
-            return 1;
-    return 0;
-}
-
 int method_valid_simple(zxn_method_t m)
 {
     return m == ZXN_METHOD_AUTO || m == ZXN_METHOD_LEGACY ||
@@ -45,17 +27,6 @@ void zxn_palette_result_free(zxn_palette_result_t *r)
     free_pal(r->paper_bank);
     free(r->attributes);
     memset(r, 0, sizeof(*r));
-}
-
-void pad_palette(rgba_t *pal, int *pn, int size, char *note)
-{
-    if (*pn < size) {
-        if (note)
-            snprintf(note, 160, "image supports only %d distinct colours; padded to %d with black",
-                     *pn, size);
-        while (*pn < size)
-            pal[(*pn)++] = (rgba_t){.p = {0, 0, 0, 255}};
-    }
 }
 
 pal_t palette(int n)

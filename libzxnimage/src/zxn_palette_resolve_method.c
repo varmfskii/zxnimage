@@ -1,8 +1,5 @@
 #include "zxn_internal.h"
-#include <float.h>
 #include <math.h>
-#include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 const char *zxn_palette_resolve_method(const zxn_palette_options_t *opt)
@@ -27,15 +24,16 @@ const char *zxn_palette_resolve_method(const zxn_palette_options_t *opt)
     if (opt->ulanext_mask < 0 || opt->ulanext_mask > 0xFF)
         return NULL;
     if (opt->ulanext_mask == 0) {
-        if (opt->size < 2 || opt->size > 256)
-            return NULL;
-        if (!method_valid_simple(opt->method))
-            return NULL;
-        if (opt->method != ZXN_METHOD_AUTO)
-            return method_name(opt->method);
-        if (opt->size >= zxn_grid_size(opt->bits))
-            return "grid";
-        return zxn_dither_classify(d) == 2 ? "cube" : "kmeans";
+        retro_palette_options_t ropt;
+        memset(&ropt, 0, sizeof(ropt));
+        ropt.size = opt->size;
+        ropt.bits = opt->bits;
+        ropt.dither = d;
+        ropt.method = (retro_method_t)opt->method;
+        ropt.metric = (retro_metric_t)opt->metric;
+        ropt.weight_power = opt->weight_power;
+        ropt.seed = opt->seed;
+        return retro_palette_resolve_method(&ropt);
     } else {
         int n_ink, n_pap;
         if (zxn_ulanext_tier((uint8_t)opt->ulanext_mask, &n_ink, &n_pap) != 0)

@@ -1,6 +1,6 @@
 # Image tools for converting files to and from ZX Spectrum Next file
 
-Version 2.00.02
+Version 3.00.00
 
 A set of tools used to complement the netpbm set of image processing
 tools with reasonable interoperability with the functions provided by
@@ -28,6 +28,8 @@ palette file use the default palette of the ZX Spectrum Next.
 - fonttotiles - convert 768 byte font files to ZX Spectrum Next tiles
 - getpalette - extract palette information from an image
 - imagetoasm - convert an image to assembly language source for ZX Next sprites or tiles
+- libretroimage library - generic retro image library
+- libzxnimage library - ZX Spectrum Next image library, built on libretroimage
 - libzxntools library - support functions for tools
 - paltoasm - convert a palette file to assembly source code
 - paltoppm - convert a palette file to ppm
@@ -61,7 +63,7 @@ palette file use the default palette of the ZX Spectrum Next.
 - -h --help    show thie help message
 - -i --in      set input file (stdin)
 - -o --out     set output file (stdout)
-- -V --version get version information
+- -V --version get version information for the command and both libraries
 - -v --verbose increase verbosity
 	
 The input file will be one of:

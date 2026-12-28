@@ -1,7 +1,8 @@
 # Screen converter commands
 
 Convert images between PPM and ZX Spectrum / TS2068 / ZX Spectrum Next screen
-formats. These commands use `libzxnimage`.
+formats. These commands use `libzxnimage` and its required `libretroimage`
+library.
 
 ## Build
 
@@ -12,7 +13,8 @@ make -C ppmtoscr
 The top-level `make` builds all commands together (when libnetpbm is
 available). Each command has its own source file in its directory and its own
 executable. The shared converter engine is part of `libzxnimage`
-(`libzxnimage/conv.h`). They do not use symlinks.
+(`libzxnimage/conv.h`). The commands link both `libzxnimage` and
+`libretroimage`. They do not use symlinks.
 
 ## Commands
 
@@ -96,6 +98,9 @@ Without palette data, the decoder uses the classic 16 colors or the default
 - `--dither-clamp X`: mixing-space error clamp
 - `--dither-seed N`: random seed
 - `-v, --verbose`, `-V, --version`, `-h, --help`
+
+`--version` prints the command version and the run-time versions of
+`libretroimage` and `libzxnimage`.
 
 Run a command with `--help` for the full option list.
 
