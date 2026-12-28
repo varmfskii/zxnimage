@@ -1,96 +1,11 @@
-#include "conv.h"
+#include "conv_internal.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-static const char *g_prog = "converter";
+const char *g_prog = "converter";
 
-static int read_all(const char *path, uint8_t **out, size_t *out_len) {
-    FILE *fp = fopen(path, "rb");
-    if (!fp) {
-        fprintf(stderr, "%s: cannot open input: %s\n", g_prog, path);
-        return -1;
-    }
-    if (fseek(fp, 0, SEEK_END) != 0) {
-        fclose(fp);
-        return -1;
-    }
-    long sz = ftell(fp);
-    if (sz < 0) {
-        fclose(fp);
-        return -1;
-    }
-    rewind(fp);
-    uint8_t *buf = malloc(sz > 0 ? (size_t)sz : 1);
-    if (!buf) {
-        fclose(fp);
-        return -1;
-    }
-    size_t n = fread(buf, 1, (size_t)sz, fp);
-    fclose(fp);
-    if (n != (size_t)sz) {
-        free(buf);
-        return -1;
-    }
-    *out = buf;
-    *out_len = n;
-    return 0;
-}
-
-static int write_all(const char *path, const uint8_t *data, size_t len) {
-    FILE *fp = path ? fopen(path, "wb") : stdout;
-    if (!fp) {
-        fprintf(stderr, "%s: cannot open output: %s\n", g_prog,
-                path ? path : "(stdout)");
-        return -1;
-    }
-    int rc = (len == 0 || fwrite(data, 1, len, fp) == len) ? 0 : -1;
-    if (path) {
-        if (fclose(fp) != 0)
-            rc = -1;
-    } else if (fflush(fp) != 0) {
-        rc = -1;
-    }
-    if (rc != 0)
-        fprintf(stderr, "%s: write failed: %s\n", g_prog,
-                path ? path : "(stdout)");
-    return rc;
-}
-
-static int write_ppm(const char *path, const zxn_image_t *img) {
-    FILE *fp = path ? fopen(path, "wb") : stdout;
-    if (!fp) {
-        fprintf(stderr, "%s: cannot open output: %s\n", g_prog,
-                path ? path : "(stdout)");
-        return -1;
-    }
-    if (fprintf(fp, "P6\n%d %d\n255\n", img->w, img->h) < 0) {
-        if (path)
-            fclose(fp);
-        return -1;
-    }
-    size_t n = (size_t)img->w * (size_t)img->h;
-    int rc = 0;
-    for (size_t i = 0; i < n; i++) {
-        uint8_t rgb[3] = {img->px[i].r, img->px[i].g, img->px[i].b};
-        if (fwrite(rgb, 1, 3, fp) != 3) {
-            rc = -1;
-            break;
-        }
-    }
-    if (path) {
-        if (fclose(fp) != 0)
-            rc = -1;
-    } else if (fflush(fp) != 0) {
-        rc = -1;
-    }
-    if (rc != 0)
-        fprintf(stderr, "%s: write failed: %s\n", g_prog,
-                path ? path : "(stdout)");
-    return rc;
-}
-
-static int write_palette(const char *path, const zxn_rgb_t *pal, int pal_n,
+int write_palette(const char *path, const zxn_rgb_t *pal, int pal_n,
                          int bits) {
     if (!path)
         return 0;
@@ -162,4 +77,3 @@ int conv_run(conv_cfg_t *cfg_in) {
         fprintf(stderr, "%s: wrote %zu bytes\n", g_prog, out_len);
     return 0;
 }
-

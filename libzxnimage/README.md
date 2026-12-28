@@ -30,7 +30,28 @@ C implementation of the algorithms used by the Python `zxnext_converter`
 - Basic image helpers: allocate/free, PPM load/save, aspect-ratio crop and
   bilinear resize.
 
-## Public API
+## Old libzxntools API
+
+The old `libzxntools` types and functions are also part of `libzxnimage`.
+Include `zxntools.h` (or `zxnimage.h`) and link with `libzxnimage.a`:
+
+- Types: `rgba_t`, `rgb_t`, `pal_t`, `ixed_t`, `bm_t`, and the old macros
+  (`R`, `G`, `B`, `A`, `PAL3TO8`, `PAL8TO3`, `ULACOLOURS`, `ZXNV`, `ZXND`).
+- Allocation and image helpers: `new_bm`, `new_rgb`, `new_pal`, `new_ixed`,
+  `free_bm`, `free_rgb`, `free_pal`, `free_ixed`, `decimate`, `rgb2index`,
+  `palix`, `palixg`, `col_dist`, `col_distg`, `plus3dos`.
+- File I/O: `readbm`, `readrgb`, `readixed`, `readpal`, `writebm`, `writergb`,
+  `writeixed`, `writepal`, `showpal`, `nextpal`, `writezxn`.
+- Utility: `get_verbose`, `set_verbose`, `libzxntoolsver`.
+
+The `readbm`, `readrgb` and `readixed` functions keep the old `struct pam *`
+API. As in the old header, `zxntools.h` includes `<pam.h>` (or
+`<netpbm/pam.h>` when `PAMPREFIX` is defined). They read rows directly from
+the open PAM stream, so `libzxnimage` does not need libnetpbm at link time.
+The old datatypes are used by these compatibility functions; the `zxn_*` API
+keeps its own types.
+
+## New API
 
 Include `zxnimage.h` and link with `libzxnimage.a` (or `.so`):
 
