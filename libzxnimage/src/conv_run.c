@@ -1,9 +1,9 @@
-#include "zxnconv.h"
+#include "conv.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-static const char *g_prog = "zxnconv";
+static const char *g_prog = "converter";
 
 static int read_all(const char *path, uint8_t **out, size_t *out_len) {
     FILE *fp = fopen(path, "rb");
@@ -101,13 +101,13 @@ static int write_palette(const char *path, const zxn_rgb_t *pal, int pal_n,
     return write_all(path, buf, len);
 }
 
-int zxnconv_run(conv_cfg_t *cfg_in) {
+int conv_run(conv_cfg_t *cfg_in) {
     conv_cfg_t cfg = *cfg_in;
-    g_prog = cfg.prog ? cfg.prog : "zxnconv";
+    g_prog = cfg.prog ? cfg.prog : "converter";
 
     if (cfg.verbose)
         fprintf(stderr, "%s: %s %s -> %s\n", g_prog,
-                cfg.decode ? "decode" : "encode", format_name(cfg.fmt),
+                cfg.decode ? "decode" : "encode", conv_format_name(cfg.fmt),
                 cfg.img_out_path ? cfg.img_out_path : "(stdout)");
 
     if (cfg.decode) {

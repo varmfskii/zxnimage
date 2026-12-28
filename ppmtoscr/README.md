@@ -18,7 +18,7 @@ dither options (`-D`, `-N -B -F -J -S -A -O -R`, `-b`, `-c`,
 `--dither-engine`, `--dither-gamma`, `--dither-strength`, `--dither-clamp`,
 `--dither-seed`), palette depth (`-8`, `-9`), `-v`, `-V`, `-h`.
 
-See [../zxnconv/README.md](../zxnconv/README.md) for the full option list,
+See [../CONVERT.md](../CONVERT.md) for the full option list,
 palette formats and examples.
 
-Run `make -C ppmtoscr` to build. Palette tests: `make -C zxnconv test`.
+Run `make -C ppmtoscr` to build. Palette tests: `make -C libzxnimage test`.

@@ -18,6 +18,6 @@ ULANext extension. Use `-p/--palette` to load an external palette file. Use
 
 Options: `-o`, `-p/--palette`, `-P/--pal-out`, `-8`, `-9`, `-v`, `-V`, `-h`.
 
-See [../zxnconv/README.md](../zxnconv/README.md) for details.
+See [../CONVERT.md](../CONVERT.md) for details.
 
 Run `make -C scrtoppm` to build.

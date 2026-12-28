@@ -1,4 +1,4 @@
-#include "palette_io.h"
+#include "conv.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -123,7 +123,7 @@ static int is_text(const uint8_t *buf, size_t len) {
     return 1;
 }
 
-int pal_load_file(const char *path, zxn_rgb_t *out, int max, int *out_n) {
+int conv_palette_load(const char *path, zxn_rgb_t *out, int max, int *out_n) {
     if (!path || !out || !out_n || max < 1)
 	return -1;
     FILE *fp = fopen(path, "rb");

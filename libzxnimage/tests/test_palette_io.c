@@ -1,4 +1,4 @@
-#include "../palette_io.h"
+#include "conv.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -44,7 +44,7 @@ static void test_text_format(void) {
     write_file("/tmp/pal_test_text.pal", txt, strlen(txt));
     zxn_rgb_t pal[ZXN_MAX_PALETTE_COLORS];
     int n = 0;
-    CHECK(pal_load_file("/tmp/pal_test_text.pal", pal,
+    CHECK(conv_palette_load("/tmp/pal_test_text.pal", pal,
                         ZXN_MAX_PALETTE_COLORS, &n) == 0, "text load");
     CHECK(n == 4, "text count");
     CHECK(rgb_eq(pal[0], (zxn_rgb_t){0, 0, 0}), "text color 0");
@@ -58,7 +58,7 @@ static void test_raw8_format(void) {
     write_file("/tmp/pal_test_raw8.pal", raw, sizeof(raw));
     zxn_rgb_t pal[ZXN_MAX_PALETTE_COLORS];
     int n = 0;
-    CHECK(pal_load_file("/tmp/pal_test_raw8.pal", pal,
+    CHECK(conv_palette_load("/tmp/pal_test_raw8.pal", pal,
                         ZXN_MAX_PALETTE_COLORS, &n) == 0, "raw8 load");
     CHECK(n == 4, "raw8 count");
     CHECK(rgb_eq(pal[0], (zxn_rgb_t){0, 0, 0}), "raw8 color 0");
@@ -75,7 +75,7 @@ static void test_raw9_format(void) {
     write_file("/tmp/pal_test_raw9.pal", raw, sizeof(raw));
     zxn_rgb_t pal[ZXN_MAX_PALETTE_COLORS];
     int n = 0;
-    CHECK(pal_load_file("/tmp/pal_test_raw9.pal", pal,
+    CHECK(conv_palette_load("/tmp/pal_test_raw9.pal", pal,
                         ZXN_MAX_PALETTE_COLORS, &n) == 0, "raw9 load");
     CHECK(n == 3, "raw9 count");
     for (int i = 0; i < 3; i++)
@@ -92,7 +92,7 @@ static void test_rgba_format(void) {
     write_file("/tmp/pal_test_rgba.pal", raw, sizeof(raw));
     zxn_rgb_t pal[ZXN_MAX_PALETTE_COLORS];
     int n = 0;
-    CHECK(pal_load_file("/tmp/pal_test_rgba.pal", pal,
+    CHECK(conv_palette_load("/tmp/pal_test_rgba.pal", pal,
                         ZXN_MAX_PALETTE_COLORS, &n) == 0, "rgba load");
     CHECK(n == 4, "rgba count");
     CHECK(rgb_eq(pal[0], (zxn_rgb_t){10, 20, 30}), "rgba color 0");
@@ -104,19 +104,19 @@ static void test_rgba_format(void) {
 static void test_bad_files(void) {
     zxn_rgb_t pal[ZXN_MAX_PALETTE_COLORS];
     int n = 0;
-    CHECK(pal_load_file("/tmp/pal_test_missing.pal", pal,
+    CHECK(conv_palette_load("/tmp/pal_test_missing.pal", pal,
                         ZXN_MAX_PALETTE_COLORS, &n) != 0, "missing file");
     write_file("/tmp/pal_test_empty.pal", "", 0);
-    CHECK(pal_load_file("/tmp/pal_test_empty.pal", pal,
+    CHECK(conv_palette_load("/tmp/pal_test_empty.pal", pal,
                         ZXN_MAX_PALETTE_COLORS, &n) != 0, "empty file");
     uint8_t big[ZXN_MAX_PALETTE_COLORS * 4 + 1];
     memset(big, 0, sizeof(big));
     write_file("/tmp/pal_test_big.pal", big, sizeof(big));
-    CHECK(pal_load_file("/tmp/pal_test_big.pal", pal,
+    CHECK(conv_palette_load("/tmp/pal_test_big.pal", pal,
                         ZXN_MAX_PALETTE_COLORS, &n) != 0, "oversized file");
     const char *bad_text = "not a palette\n";
     write_file("/tmp/pal_test_bad.pal", bad_text, strlen(bad_text));
-    CHECK(pal_load_file("/tmp/pal_test_bad.pal", pal,
+    CHECK(conv_palette_load("/tmp/pal_test_bad.pal", pal,
                         ZXN_MAX_PALETTE_COLORS, &n) != 0, "bad text file");
 }
 

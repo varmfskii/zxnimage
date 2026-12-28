@@ -6,13 +6,13 @@ formats. These commands use `libzxnimage`.
 ## Build
 
 ```sh
-make -C zxnconv
 make -C ppmtoscr
 ```
 
 The top-level `make` builds all commands together (when libnetpbm is
-available). The commands share source files in `zxnconv/`, but each command is
-its own executable. They do not use symlinks.
+available). Each command has its own source file in its directory and its own
+executable. The shared converter engine is part of `libzxnimage`
+(`libzxnimage/conv.h`). They do not use symlinks.
 
 ## Commands
 
@@ -21,8 +21,9 @@ its own executable. They do not use symlinks.
 | PPM to screen | `ppmtoscr`, `ppmtoshc`, `ppmtomlt`, `ppmtomc`, `ppmtoshr`, `ppmtosl2`, `ppmtoslr`, `ppmtorad`, `pptonxi` |
 | Screen to PPM | `scrtoppm`, `shctoppm`, `mltoppm`, `mctoppm`, `shrtoppm`, `sl2toppm`, `slrtoppm`, `radtoppm`, `nxitoppm` |
 
-Each command has a fixed format and direction. It rejects `--to` and `--from`.
-`zxnconv` is an optional generic command with `--to FMT` and `--from FMT`.
+Each command has a fixed format and direction. It accepts only the options
+that apply to that format and direction. Run `<command> --help` for its option
+list.
 
 Usage:
 
@@ -127,7 +128,7 @@ scrtoppm image.scr -o image.ppm
 ## Palette tests
 
 ```sh
-make -C zxnconv test
+make -C libzxnimage test
 ```
 
 ## Limits

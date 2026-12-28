@@ -1,4 +1,4 @@
-#include "zxnconv.h"
+#include "conv.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -40,7 +40,7 @@ int conv_decode_palette(const uint8_t *pal_bytes, size_t pal_len,
 }
 
 int conv_load_external_palette(const char *path, zxn_rgb_t *out, int *out_n) {
-    return pal_load_file(path, out, ZXN_MAX_PALETTE_COLORS, out_n);
+    return conv_palette_load(path, out, ZXN_MAX_PALETTE_COLORS, out_n);
 }
 
 static int apply_external_or_palette(const conv_cfg_t *cfg, const uint8_t *data,

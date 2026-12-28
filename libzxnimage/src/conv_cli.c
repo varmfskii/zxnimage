@@ -1,127 +1,108 @@
-#include "zxnconv.h"
+#include "conv.h"
 #include <getopt.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-static const struct {
-    int fmt;
-    const char *name;
-} fmt_names[] = {
-    {FMT_SCR, "scr"}, {FMT_SHC, "shc"}, {FMT_SHR, "shr"},
-    {FMT_MLT, "mlt"}, {FMT_MC, "mc"},   {FMT_NXI, "nxi"},
-    {FMT_SL2, "sl2"}, {FMT_SLR, "slr"}, {FMT_RAD, "rad"},
-};
-
-const char *format_name(int fmt) {
-    for (size_t i = 0; i < sizeof(fmt_names) / sizeof(fmt_names[0]); i++)
-        if (fmt_names[i].fmt == fmt)
-            return fmt_names[i].name;
-    return "?";
+const char *conv_format_name(int fmt) {
+    switch (fmt) {
+    case FMT_SCR: return "scr";
+    case FMT_SHC: return "shc";
+    case FMT_SHR: return "shr";
+    case FMT_MLT: return "mlt";
+    case FMT_MC: return "mc";
+    case FMT_NXI: return "nxi";
+    case FMT_SL2: return "sl2";
+    case FMT_SLR: return "slr";
+    case FMT_RAD: return "rad";
+    default: return "?";
+    }
 }
 
-int format_from_name(const char *name) {
-    if (!name)
-        return FMT_AUTO;
-    if (strcmp(name, "ml") == 0)
-        return FMT_MLT;
-    for (size_t i = 0; i < sizeof(fmt_names) / sizeof(fmt_names[0]); i++)
-        if (strcmp(fmt_names[i].name, name) == 0)
-            return fmt_names[i].fmt;
-    return FMT_AUTO;
-}
-
-static void usage_fp(FILE *fp, const char *name, int fixed_fmt) {
+static void print_usage(FILE *fp, const conv_cmd_t *cmd) {
+    const char *in_ext = cmd->decode ? conv_format_name(cmd->fmt) : "ppm";
+    const char *out_ext = cmd->decode ? "ppm" : conv_format_name(cmd->fmt);
     if (!fp)
         fp = stderr;
-    name = name ? name : "zxnconv";
-    if (fixed_fmt != FMT_AUTO) {
-        fprintf(fp, "Usage: %s [options] input\n", name);
-    } else {
-        fprintf(fp,
-                "Usage: %s --to FMT [options] input.ppm\n"
-                "       %s --from FMT [options] input.scr\n",
-                name, name);
-    }
-    fprintf(fp,
-            "  --to FMT / --from FMT   FMT: scr, shc, shr, mlt, mc, nxi,\n"
-            "                          sl2, slr, rad\n"
-            "  -o PATH     Output path (default: stdout)\n"
-            "  -p PATH     Load external palette file\n"
-            "  -P PATH     Write companion palette file\n"
-            "  -I PATH     Write preview image (encode, PPM)\n"
-            "  -2 -3 -6    SL2 resolution: 256x192, 320x256, 640x256\n"
-            "  -D MODE     Dither algorithm\n"
-            "  -8 -9       Palette bit depth\n"
-            "  -U -u       ULA+ / ULANext mode\n"
-            "  --no-pal-append / --no-nxi-pal-prefix   Omit Next palettes\n"
-            "  -v -V -h    Verbose / version / help\n");
+    fprintf(fp, "Usage: %s [options] input.%s [output.%s]\n",
+            cmd->name, in_ext, out_ext);
 }
 
-void print_usage(FILE *fp) { usage_fp(fp, "zxnconv", FMT_AUTO); }
-
-static void help_fp(FILE *fp, const char *name, int fixed_fmt) {
+static void print_help(FILE *fp, const conv_cmd_t *cmd) {
     if (!fp)
         fp = stdout;
-    name = name ? name : "zxnconv";
-    if (fixed_fmt != FMT_AUTO) {
-        fprintf(fp, "Usage: %s [options] input\n", name);
-    } else {
-        fprintf(fp,
-                "Usage: %s --to FMT [options] input.ppm\n"
-                "       %s --from FMT [options] input\n",
-                name, name);
-    }
-    fprintf(fp, "Formats: scr, shc, shr, mlt, mc, nxi, sl2, slr, rad\n");
-    if (fixed_fmt == FMT_AUTO)
-        fprintf(fp, "  --to FMT, --from FMT     Conversion direction\n");
+    if (cmd->summary)
+        fprintf(fp, "%s - %s\n\n", cmd->name, cmd->summary);
+    print_usage(fp, cmd);
     fprintf(fp,
+            "\nCommon options:\n"
             "  -o, --output PATH        Output path (default: stdout)\n"
             "  -p, --palette PATH       Load external palette file\n"
             "  -P, --pal-out PATH       Write companion palette file\n"
-            "  -I, --img-out PATH       Write preview image (PPM)\n"
-            "  -2, --256x192            SL2 256x192 (default)\n"
-            "  -3, --320x256            SL2 320x256\n"
-            "  -6, --640x256            SL2 640x256\n"
-            "  --no-pal-append          Omit palette suffix (sl2, slr, rad)\n"
-            "  --no-nxi-pal-prefix      Omit palette prefix (nxi)\n"
-            "  -D, --dither MODE        Dither algorithm (all libzxnimage names)\n"
-            "  -N -B -F -J -S -A -O -R  Dither shortcuts\n"
-            "  -b, --bayer-size N       Bayer matrix size (2, 4, 8, 16)\n"
-            "  -c, --err-clamp VAL      Error clamp, 0-255 units\n"
-            "  --dither-engine MODE     auto (default), legacy or new\n"
-            "  --dither-gamma           New engine: mix in gamma-encoded sRGB\n"
-            "  --dither-strength X      New engine: threshold/diffusion strength\n"
-            "  --dither-clamp X         New engine: mixing-space error clamp\n"
-            "  --dither-seed N          New engine: random seed\n"
             "  -8, --pal-bits 8         8-bit palette encoding\n"
             "  -9                       9-bit palette encoding\n"
-            "  -U, --ulaplus            ULA+ mode (attribute formats, shr)\n"
-            "  -u, --ulanext            ULANext mode (attribute formats, shr)\n"
-            "  -i, --ink-colors N       ULANext ink color count\n"
-            "  -a, --pap-colors N       ULANext paper color count\n"
-            "      --pal-method METHOD  legacy (default), auto, kmeans or cube\n"
-            "      --ulanext-method M   auto (default), legacy, pair, pixel,\n"
-            "                           independent or paper\n"
-            "      --pal-metric NAME    oklab (default), linear or rgb\n"
-            "      --pal-beta X         ULANext dither-noise weight (0.25)\n"
-            "      --pal-weight-power X Palette weight exponent\n"
-            "      --pal-seed N         Random seed for palette methods\n"
-            "      --pal-pixel-iters N  Banks: pixel solver passes (6)\n"
-            "      --pal-paper-shortlist N  Banks/paper shortlist (16)\n"
-            "      --no-paper-exhaustive    Banks/paper: use shortlist only\n"
-            "      --no-pal-assign      ULANext: use default attribute chooser\n"
-            "      --pal-bank-weight-power X  Banks/pair weight power (1.0)\n"
-            "      --pal-bank-min-share X     Banks/pair minority share (0.0)\n"
-            "      --perceptual         Use perceptual color matching\n"
             "  -v, --verbose            Increase verbosity\n"
             "  -V, --version            Print version\n"
             "  -h, --help               Show this help\n");
+    if (cmd->options & CONV_OPT_ENCODE) {
+        fprintf(fp,
+                "\nEncoding options:\n"
+                "  -I, --img-out PATH       Write preview image (PPM)\n"
+                "  -D, --dither MODE        Dither algorithm (all libzxnimage names)\n"
+                "  -N -B -F -J -S -A -O -R  Dither shortcuts\n"
+                "  -b, --bayer-size N       Bayer matrix size (2, 4, 8, 16)\n"
+                "  -c, --err-clamp VAL      Error clamp, 0-255 units\n"
+                "  --dither-engine MODE     auto (default), legacy or new\n"
+                "  --dither-gamma           New engine: mix in gamma-encoded sRGB\n"
+                "  --dither-strength X      New engine: threshold/diffusion strength\n"
+                "  --dither-clamp X         New engine: mixing-space error clamp\n"
+                "  --dither-seed N          New engine: random seed\n"
+                "  --pal-method METHOD      legacy (default), auto, kmeans or cube\n"
+                "  --pal-metric NAME        oklab (default), linear or rgb\n"
+                "  --pal-beta X             ULANext dither-noise weight (0.25)\n"
+                "  --pal-weight-power X     Palette weight exponent\n"
+                "  --pal-seed N             Random seed for palette methods\n"
+                "  --pal-pixel-iters N      Banks: pixel solver passes (6)\n"
+                "  --pal-paper-shortlist N  Banks/paper shortlist (16)\n"
+                "  --no-paper-exhaustive    Banks/paper: use shortlist only\n"
+                "  --no-pal-assign          ULANext: use default attribute chooser\n"
+                "  --pal-bank-weight-power X  Banks/pair weight power (1.0)\n"
+                "  --pal-bank-min-share X     Banks/pair minority share (0.0)\n"
+                "  --perceptual             Use perceptual color matching\n");
+    }
+    if (cmd->options & CONV_OPT_ULA) {
+        fprintf(fp,
+                "\nULA options:\n"
+                "  -U, --ulaplus            ULA+ mode\n"
+                "  -u, --ulanext            ULANext mode\n"
+                "  -i, --ink-colors N       ULANext ink color count\n"
+                "  -a, --pap-colors N       ULANext paper color count\n"
+                "  --ulanext-method M       auto (default), legacy, pair, pixel,\n"
+                "                           independent or paper\n");
+    }
+    if (cmd->options & CONV_OPT_SL2_RES) {
+        fprintf(fp,
+                "\nLayer 2 resolution:\n"
+                "  -2, --256x192            256x192 (default)\n"
+                "  -3, --320x256            320x256\n"
+                "  -6, --640x256            640x256\n");
+    }
+    if (cmd->options & CONV_OPT_PAL_APPEND)
+        fprintf(fp, "\n  --no-pal-append          Omit palette suffix\n");
+    if (cmd->options & CONV_OPT_NXI_PREFIX)
+        fprintf(fp, "\n  --no-nxi-pal-prefix      Omit palette prefix\n");
 }
 
-static void version(const char *name) {
-    fprintf(stdout, "%s 3.0.0 (20261228)\n", name ? name : "zxnconv");
+static void print_version(const conv_cmd_t *cmd) {
+    fprintf(stdout, "%s 3.0.0 (20261228)\n", cmd->name);
+}
+
+static int reject_option(const conv_cmd_t *cmd, const char *opt) {
+    fprintf(stderr, "%s: option '%s' is not valid for this command\n",
+            cmd->name, opt);
+    print_usage(stderr, cmd);
+    return -1;
 }
 
 static int set_dither(conv_cfg_t *cfg, const char *arg) {
@@ -182,10 +163,10 @@ static int parse_double_arg(const char *name, const char *arg, double *out) {
     return 0;
 }
 
-static void init_defaults(conv_cfg_t *cfg) {
+static void init_defaults(conv_cfg_t *cfg, const conv_cmd_t *cmd) {
     memset(cfg, 0, sizeof(*cfg));
-    cfg->fmt = FMT_AUTO;
-    cfg->decode = 0;
+    cfg->fmt = cmd->fmt;
+    cfg->decode = cmd->decode;
     cfg->sl2_res = 0;
     cfg->pal_append = 1;
     cfg->nxi_pal_prefix = 1;
@@ -202,40 +183,13 @@ static void init_defaults(conv_cfg_t *cfg) {
     cfg->pal_paper_shortlist = 16;
     cfg->pal_assign = 1;
     snprintf(cfg->dither_name, sizeof(cfg->dither_name), "bayer");
+    cfg->prog = cmd->name;
 }
 
-static void apply_program_name(const char *prog, conv_cfg_t *cfg) {
-    const char *base = strrchr(prog, '/');
-    base = base ? base + 1 : prog;
-    if (strncmp(base, "ppmto", 5) == 0) {
-        int f = format_from_name(base + 5);
-        if (f != FMT_AUTO) {
-            cfg->fmt = f;
-            cfg->decode = 0;
-        }
-    } else if (strcmp(base, "pptonxi") == 0) {
-        cfg->fmt = FMT_NXI;
-        cfg->decode = 0;
-    } else if (strlen(base) > 5 && strcmp(base + strlen(base) - 5, "toppm") == 0) {
-        char name[16];
-        size_t n = strlen(base) - 5;
-        if (n < sizeof(name)) {
-            memcpy(name, base, n);
-            name[n] = '\0';
-            int f = format_from_name(name);
-            if (f != FMT_AUTO) {
-                cfg->fmt = f;
-                cfg->decode = 1;
-            }
-        }
-    }
-}
-
-static int parse_args_common(int argc, char **argv, conv_cfg_t *cfg,
-                             const char *fixed_name, int fixed_fmt,
-                             int fixed_decode) {
+int conv_parse_args(int argc, char **argv, conv_cfg_t *cfg,
+                    const conv_cmd_t *cmd) {
     enum {
-        OPT_TO = 1000, OPT_FROM, OPT_PAL_METHOD, OPT_ULANEXT_METHOD,
+        OPT_PAL_METHOD = 1000, OPT_ULANEXT_METHOD,
         OPT_PAL_METRIC, OPT_PAL_BETA, OPT_PAL_WEIGHT_POWER, OPT_PAL_SEED,
         OPT_PAL_PIXEL_ITERS, OPT_PAL_PAPER_SHORTLIST, OPT_NO_PAPER_EXHAUSTIVE,
         OPT_NO_PAL_ASSIGN, OPT_PAL_BANK_WEIGHT_POWER, OPT_PAL_BANK_MIN_SHARE,
@@ -244,8 +198,6 @@ static int parse_args_common(int argc, char **argv, conv_cfg_t *cfg,
         OPT_PAL_BITS, OPT_NO_PAL_APPEND, OPT_NO_NXI_PAL_PREFIX
     };
     static const struct option long_opts[] = {
-        {"to", required_argument, NULL, OPT_TO},
-        {"from", required_argument, NULL, OPT_FROM},
         {"output", required_argument, NULL, 'o'},
         {"palette", required_argument, NULL, 'p'},
         {"pal-out", required_argument, NULL, 'P'},
@@ -287,20 +239,12 @@ static int parse_args_common(int argc, char **argv, conv_cfg_t *cfg,
         {NULL, 0, NULL, 0}
     };
 
-    if (!cfg || argc < 1 || !argv)
+    if (!cfg || !cmd || argc < 1 || !argv)
         return -1;
-    init_defaults(cfg);
-    const char *prog = argv[0] ? argv[0] : "zxnconv";
-    const char *base = strrchr(prog, '/');
-    base = base ? base + 1 : prog;
-    if (fixed_fmt != FMT_AUTO) {
-        cfg->fmt = fixed_fmt;
-        cfg->decode = fixed_decode;
-        cfg->prog = fixed_name ? fixed_name : base;
-    } else {
-        apply_program_name(prog, cfg);
-        cfg->prog = base;
-    }
+    init_defaults(cfg, cmd);
+    unsigned allowed = cmd->options;
+    if (cmd->decode)
+        allowed &= ~CONV_OPT_ENCODE;
 
     optind = 1;
     int opt;
@@ -309,59 +253,101 @@ static int parse_args_common(int argc, char **argv, conv_cfg_t *cfg,
         int temp;
         long ltemp;
         double dtemp;
+        char namebuf[48];
+        if (opt > 0 && opt < 256) {
+            snprintf(namebuf, sizeof(namebuf), "-%c", opt);
+        } else {
+            const struct option *lo = long_opts;
+            while (lo->name && lo->val != opt)
+                lo++;
+            if (lo->name)
+                snprintf(namebuf, sizeof(namebuf), "--%s", lo->name);
+            else
+                snprintf(namebuf, sizeof(namebuf), "%d", opt);
+        }
         switch (opt) {
-        case OPT_TO: {
-            if (fixed_fmt != FMT_AUTO) {
-                fprintf(stderr, "%s has a fixed direction; use zxnconv for --to/--from\n",
-                        cfg->prog);
-                return -1;
-            }
-            int f = format_from_name(optarg);
-            if (f == FMT_AUTO) {
-                fprintf(stderr, "Unknown format '%s'\n", optarg);
-                return -1;
-            }
-            cfg->fmt = f;
-            cfg->decode = 0;
-            break;
-        }
-        case OPT_FROM: {
-            if (fixed_fmt != FMT_AUTO) {
-                fprintf(stderr, "%s has a fixed direction; use zxnconv for --to/--from\n",
-                        cfg->prog);
-                return -1;
-            }
-            int f = format_from_name(optarg);
-            if (f == FMT_AUTO) {
-                fprintf(stderr, "Unknown format '%s'\n", optarg);
-                return -1;
-            }
-            cfg->fmt = f;
-            cfg->decode = 1;
-            break;
-        }
         case 'o': cfg->img_out_path = optarg; break;
         case 'p': cfg->pal_in_path = optarg; break;
         case 'P': cfg->pal_out_path = optarg; break;
-        case 'I': cfg->preview_path = optarg; break;
-        case '2': cfg->sl2_res = 0; break;
-        case '3': cfg->sl2_res = 1; break;
-        case '6': cfg->sl2_res = 2; break;
-        case OPT_NO_PAL_APPEND: cfg->pal_append = 0; break;
-        case OPT_NO_NXI_PAL_PREFIX: cfg->nxi_pal_prefix = 0; break;
+        case '2':
+            if (!(allowed & CONV_OPT_SL2_RES))
+                return reject_option(cmd, namebuf);
+            cfg->sl2_res = 0;
+            break;
+        case '3':
+            if (!(allowed & CONV_OPT_SL2_RES))
+                return reject_option(cmd, namebuf);
+            cfg->sl2_res = 1;
+            break;
+        case '6':
+            if (!(allowed & CONV_OPT_SL2_RES))
+                return reject_option(cmd, namebuf);
+            cfg->sl2_res = 2;
+            break;
+        case OPT_NO_PAL_APPEND:
+            if (!(allowed & CONV_OPT_PAL_APPEND))
+                return reject_option(cmd, namebuf);
+            cfg->pal_append = 0;
+            break;
+        case OPT_NO_NXI_PAL_PREFIX:
+            if (!(allowed & CONV_OPT_NXI_PREFIX))
+                return reject_option(cmd, namebuf);
+            cfg->nxi_pal_prefix = 0;
+            break;
+        case 'I':
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
+            cfg->preview_path = optarg;
+            break;
         case 'D':
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
             if (set_dither(cfg, optarg) != 0)
                 return -1;
             break;
-        case 'N': set_dither(cfg, "none"); break;
-        case 'B': set_dither(cfg, "bayer"); break;
-        case 'F': set_dither(cfg, "floyd-steinberg"); break;
-        case 'J': set_dither(cfg, "jarvis"); break;
-        case 'S': set_dither(cfg, "stucki"); break;
-        case 'A': set_dither(cfg, "atkinson"); break;
-        case 'O': set_dither(cfg, "bayer"); break;
-        case 'R': set_dither(cfg, "noise"); break;
+        case 'N':
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
+            set_dither(cfg, "none");
+            break;
+        case 'B':
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
+            set_dither(cfg, "bayer");
+            break;
+        case 'F':
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
+            set_dither(cfg, "floyd-steinberg");
+            break;
+        case 'J':
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
+            set_dither(cfg, "jarvis");
+            break;
+        case 'S':
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
+            set_dither(cfg, "stucki");
+            break;
+        case 'A':
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
+            set_dither(cfg, "atkinson");
+            break;
+        case 'O':
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
+            set_dither(cfg, "bayer");
+            break;
+        case 'R':
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
+            set_dither(cfg, "noise");
+            break;
         case 'b':
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
             temp = (int)strtol(optarg, NULL, 0);
             if (temp != 2 && temp != 4 && temp != 8 && temp != 16) {
                 fprintf(stderr, "Illegal bayer size %d, must be 2, 4, 8 or 16\n", temp);
@@ -371,6 +357,8 @@ static int parse_args_common(int argc, char **argv, conv_cfg_t *cfg,
             snprintf(cfg->dither_name, sizeof(cfg->dither_name), "bayer%d", temp);
             break;
         case 'c':
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
             ltemp = strtol(optarg, NULL, 0);
             if (ltemp < 0 || ltemp > 255) {
                 fprintf(stderr, "Illegal error clamp %ld, must be 0..255\n", ltemp);
@@ -380,6 +368,8 @@ static int parse_args_common(int argc, char **argv, conv_cfg_t *cfg,
             cfg->err_clamp_set = 1;
             break;
         case OPT_DITHER_ENGINE:
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
             if (strcmp(optarg, "auto") == 0) cfg->dither_engine = 0;
             else if (strcmp(optarg, "legacy") == 0) cfg->dither_engine = 1;
             else if (strcmp(optarg, "new") == 0) cfg->dither_engine = 2;
@@ -388,8 +378,14 @@ static int parse_args_common(int argc, char **argv, conv_cfg_t *cfg,
                 return -1;
             }
             break;
-        case OPT_DITHER_GAMMA: cfg->dither_gamma = 1; break;
+        case OPT_DITHER_GAMMA:
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
+            cfg->dither_gamma = 1;
+            break;
         case OPT_DITHER_STRENGTH:
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
             if (parse_double_arg("--dither-strength", optarg, &dtemp) != 0)
                 return -1;
             if (dtemp < 0.0 || dtemp > 2.0) {
@@ -399,6 +395,8 @@ static int parse_args_common(int argc, char **argv, conv_cfg_t *cfg,
             cfg->dither_strength = dtemp;
             break;
         case OPT_DITHER_CLAMP:
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
             if (parse_double_arg("--dither-clamp", optarg, &dtemp) != 0)
                 return -1;
             if (dtemp <= 0.0) {
@@ -409,6 +407,8 @@ static int parse_args_common(int argc, char **argv, conv_cfg_t *cfg,
             cfg->dither_clamp_set = 1;
             break;
         case OPT_DITHER_SEED:
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
             cfg->dither_seed = (unsigned)strtoul(optarg, NULL, 0);
             break;
         case OPT_PAL_BITS:
@@ -422,6 +422,8 @@ static int parse_args_common(int argc, char **argv, conv_cfg_t *cfg,
         case '8': cfg->x9bit = 0; break;
         case '9': cfg->x9bit = 1; break;
         case 'U':
+            if (!(allowed & CONV_OPT_ULA))
+                return reject_option(cmd, namebuf);
             if (cfg->ulanext) {
                 fputs("Cannot set both ulaplus and ulanext\n", stderr);
                 return -1;
@@ -429,6 +431,8 @@ static int parse_args_common(int argc, char **argv, conv_cfg_t *cfg,
             cfg->ulaplus = 1;
             break;
         case 'u':
+            if (!(allowed & CONV_OPT_ULA))
+                return reject_option(cmd, namebuf);
             if (cfg->ulaplus) {
                 fputs("Cannot set both ulaplus and ulanext\n", stderr);
                 return -1;
@@ -436,6 +440,8 @@ static int parse_args_common(int argc, char **argv, conv_cfg_t *cfg,
             cfg->ulanext = 1;
             break;
         case 'i':
+            if (!(allowed & CONV_OPT_ULA) || !(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
             temp = (int)strtoul(optarg, NULL, 0);
             if (temp != 2 && temp != 4 && temp != 8 && temp != 16 &&
                 temp != 32 && temp != 64 && temp != 128 && temp != 256) {
@@ -447,6 +453,8 @@ static int parse_args_common(int argc, char **argv, conv_cfg_t *cfg,
             cfg->ulanext = 1;
             break;
         case 'a':
+            if (!(allowed & CONV_OPT_ULA) || !(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
             temp = (int)strtoul(optarg, NULL, 0);
             if (temp != 1 && temp != 2 && temp != 4 && temp != 8 &&
                 temp != 16 && temp != 32 && temp != 64 && temp != 128) {
@@ -458,23 +466,33 @@ static int parse_args_common(int argc, char **argv, conv_cfg_t *cfg,
             cfg->ulanext = 1;
             break;
         case OPT_PAL_METHOD:
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
             if (parse_simple_method(optarg, &cfg->pal_method) != 0)
                 return -1;
             break;
         case OPT_ULANEXT_METHOD:
+            if (!(allowed & CONV_OPT_ULA) || !(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
             if (parse_ulanext_method(optarg, &cfg->ulanext_method) != 0)
                 return -1;
             break;
         case OPT_PAL_METRIC:
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
             if (parse_metric(optarg, &cfg->pal_metric) != 0)
                 return -1;
             break;
         case OPT_PAL_BETA:
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
             if (parse_double_arg("--pal-beta", optarg, &dtemp) != 0)
                 return -1;
             cfg->pal_beta = dtemp;
             break;
         case OPT_PAL_WEIGHT_POWER:
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
             if (parse_double_arg("--pal-weight-power", optarg, &dtemp) != 0)
                 return -1;
             if (dtemp < 0.0) {
@@ -484,9 +502,13 @@ static int parse_args_common(int argc, char **argv, conv_cfg_t *cfg,
             cfg->pal_weight_power = dtemp;
             break;
         case OPT_PAL_SEED:
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
             cfg->pal_seed = (unsigned)strtoul(optarg, NULL, 0);
             break;
         case OPT_PAL_PIXEL_ITERS:
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
             ltemp = strtol(optarg, NULL, 0);
             if (ltemp < 0 || ltemp > 1000) {
                 fputs("Invalid pixel iterations\n", stderr);
@@ -495,6 +517,8 @@ static int parse_args_common(int argc, char **argv, conv_cfg_t *cfg,
             cfg->pal_pixel_iters = (int)ltemp;
             break;
         case OPT_PAL_PAPER_SHORTLIST:
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
             ltemp = strtol(optarg, NULL, 0);
             if (ltemp < 1 || ltemp > 256) {
                 fputs("Invalid paper shortlist size\n", stderr);
@@ -502,9 +526,19 @@ static int parse_args_common(int argc, char **argv, conv_cfg_t *cfg,
             }
             cfg->pal_paper_shortlist = (int)ltemp;
             break;
-        case OPT_NO_PAPER_EXHAUSTIVE: cfg->pal_exhaustive_paper = 0; break;
-        case OPT_NO_PAL_ASSIGN: cfg->pal_assign = 0; break;
+        case OPT_NO_PAPER_EXHAUSTIVE:
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
+            cfg->pal_exhaustive_paper = 0;
+            break;
+        case OPT_NO_PAL_ASSIGN:
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
+            cfg->pal_assign = 0;
+            break;
         case OPT_PAL_BANK_WEIGHT_POWER:
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
             if (parse_double_arg("--pal-bank-weight-power", optarg, &dtemp) != 0)
                 return -1;
             if (dtemp <= 0.0) {
@@ -514,6 +548,8 @@ static int parse_args_common(int argc, char **argv, conv_cfg_t *cfg,
             cfg->pal_bank_weight_power = dtemp;
             break;
         case OPT_PAL_BANK_MIN_SHARE:
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
             if (parse_double_arg("--pal-bank-min-share", optarg, &dtemp) != 0)
                 return -1;
             if (dtemp < 0.0 || dtemp > 0.5) {
@@ -523,13 +559,17 @@ static int parse_args_common(int argc, char **argv, conv_cfg_t *cfg,
             cfg->pal_bank_min_share = dtemp;
             break;
         case OPT_PERCEPTUAL:
+            if (!(allowed & CONV_OPT_ENCODE))
+                return reject_option(cmd, namebuf);
             cfg->perceptual = 1;
             cfg->pal_metric = ZXN_METRIC_OKLAB;
             break;
         case 'v': cfg->verbose++; break;
-        case 'V': version(cfg->prog); exit(0);
-        case 'h': help_fp(stdout, cfg->prog, fixed_fmt); exit(0);
-        default: usage_fp(stderr, cfg->prog, fixed_fmt); exit(1);
+        case 'V': print_version(cmd); exit(0);
+        case 'h': print_help(stdout, cmd); exit(0);
+        default:
+            print_usage(stderr, cmd);
+            exit(1);
         }
     }
 
@@ -538,25 +578,16 @@ static int parse_args_common(int argc, char **argv, conv_cfg_t *cfg,
                 cfg->dither_name);
         return -1;
     }
-    if (cfg->fmt == FMT_AUTO) {
-        fprintf(stderr, "You must give --to FMT or --from FMT\n");
-        return -1;
-    }
     if (optind >= argc) {
-        fprintf(stderr, "Missing input file\n");
+        fprintf(stderr, "%s: missing input file\n", cmd->name);
         return -1;
     }
     cfg->img_in_path = argv[optind++];
     if (optind < argc && !cfg->img_out_path)
         cfg->img_out_path = argv[optind++];
+    if (optind < argc) {
+        fprintf(stderr, "%s: too many file names\n", cmd->name);
+        return -1;
+    }
     return 0;
-}
-
-int parse_args(int argc, char **argv, conv_cfg_t *cfg) {
-    return parse_args_common(argc, argv, cfg, NULL, FMT_AUTO, 0);
-}
-
-int parse_args_cmd(int argc, char **argv, conv_cfg_t *cfg,
-                   const char *name, int fmt, int decode) {
-    return parse_args_common(argc, argv, cfg, name, fmt, decode);
 }

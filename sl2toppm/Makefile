@@ -1,1 +1,24 @@
-include ../zxnconv/cmd.mk
+ifneq ($(IMAGE_MK),1)
+include ../image.mk
+endif
+
+OBJS := sl2toppm.o
+
+all: libzxnimage sl2toppm
+
+sl2toppm: $(OBJS) libzxnimage
+	$(CC) -o $@ $(OBJS) ../libzxnimage/libzxnimage.a -lm
+
+sl2toppm.o: sl2toppm.c ../libzxnimage/conv.h
+	$(CC) $(CFLAGS) -I../libzxnimage -c -o $@ $<
+
+libzxnimage:
+	$(MAKE) -C ../libzxnimage libzxnimage.a
+
+.PHONY : all clean distclean libzxnimage
+
+clean :
+	$(RM) $(OBJS) *~
+
+distclean : clean
+	$(RM) sl2toppm

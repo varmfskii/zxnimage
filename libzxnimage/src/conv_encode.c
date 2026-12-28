@@ -1,4 +1,4 @@
-#include "zxnconv.h"
+#include "conv.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -249,7 +249,7 @@ static int encode_attributes(const zxn_image_t *img, const conv_cfg_t *cfg,
     int mode_8x1 = cfg->fmt != FMT_SCR;
     pal_sel_t sel;
     zxn_attr_ctx_t ctx;
-    const char *mode_name = format_name(cfg->fmt);
+    const char *mode_name = conv_format_name(cfg->fmt);
     if (prepare_attr_palette(img, cfg, mode_8x1, ext, &sel, &ctx,
                              mode_name) != 0)
         return -1;
@@ -522,7 +522,7 @@ int conv_encode(const zxn_image_t *src, const conv_cfg_t *cfg,
     ext_pal_t ext;
     memset(&ext, 0, sizeof(ext));
     if (cfg->pal_in_path) {
-        if (pal_load_file(cfg->pal_in_path, ext.pal,
+        if (conv_palette_load(cfg->pal_in_path, ext.pal,
                           ZXN_MAX_PALETTE_COLORS, &ext.n) != 0)
             return -1;
     }

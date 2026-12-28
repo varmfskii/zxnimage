@@ -24,7 +24,7 @@ Options: `-2`, `-3`, `-6`, `-o`, `-p/--palette`, `-P/--pal-out`,
 The palette is written as a suffix by default. Use `--no-pal-append` to omit
 it.
 
-See [../zxnconv/README.md](../zxnconv/README.md) for the full option list,
+See [../CONVERT.md](../CONVERT.md) for the full option list,
 palette formats and examples.
 
 Run `make -C ppmtosl2` to build.

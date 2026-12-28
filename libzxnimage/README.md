@@ -96,3 +96,14 @@ make            # builds libzxnimage.a and libzxnimage.so
 make test       # runs the C test suite
 make parity     # optional parity check against Python (needs numpy, Pillow)
 ```
+
+## Screen converter support
+
+`conv.h` adds the shared engine for the top-level screen converter commands
+(`ppmtoscr`, `scrtoppm`, `ppmtoshc`, `shctoppm`, `ppmtomlt`, `mltoppm`,
+`ppmtomc`, `mctoppm`, `ppmtoshr`, `shrtoppm`, `ppmtosl2`, `sl2toppm`,
+`ppmtoslr`, `slrtoppm`, `ppmtorad`, `radtoppm`, `pptonxi`, `nxitoppm`).
+It contains option parsing (`conv_parse_args`), encoding (`conv_encode`),
+decoding (`conv_decode`), file I/O (`conv_run`) and external palette loading
+(`conv_palette_load`). Each command is a separate program in its own directory
+that selects its format, direction and allowed option groups.

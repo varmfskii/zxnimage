@@ -19,6 +19,6 @@ size. Use `-p/--palette` to load an external palette file.
 Options: `-2`, `-3`, `-6`, `-o`, `-p/--palette`, `-P/--pal-out`, `-8`, `-9`,
 `-v`, `-V`, `-h`.
 
-See [../zxnconv/README.md](../zxnconv/README.md) for details.
+See [../CONVERT.md](../CONVERT.md) for details.
 
 Run `make -C sl2toppm` to build.
