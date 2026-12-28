@@ -15,8 +15,8 @@ void sort_items_channel(mitem_t *items, int start, int end, int ch, mitem_t *tmp
     sort_items_channel(items, start + mid, end, ch, tmp);
     int i = start, j = start + mid, k = 0;
     while (i < start + mid && j < end) {
-        uint8_t vi = ch == 0 ? items[i].rgb.r : (ch == 1 ? items[i].rgb.g : items[i].rgb.b);
-        uint8_t vj = ch == 0 ? items[j].rgb.r : (ch == 1 ? items[j].rgb.g : items[j].rgb.b);
+        uint8_t vi = ch == 0 ? items[i].rgb.p[R] : (ch == 1 ? items[i].rgb.p[G] : items[i].rgb.p[B]);
+        uint8_t vj = ch == 0 ? items[j].rgb.p[R] : (ch == 1 ? items[j].rgb.p[G] : items[j].rgb.p[B]);
         if (vi <= vj)
             tmp[k++] = items[i++];
         else

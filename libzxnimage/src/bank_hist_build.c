@@ -4,15 +4,15 @@
 #include <stdlib.h>
 #include <string.h>
 
-int bank_hist_build(const zxn_image_t *img, int mode_8x1, int bits, bank_hist_t *out)
+int bank_hist_build(const rgb_t *img, int mode_8x1, int bits, bank_hist_t *out)
 {
     out->hp = NULL;
     out->gsize = zxn_grid_size(bits);
-    out->ncell = mode_8x1 ? img->h * 32 : (img->h / 8) * 32;
+    out->ncell = mode_8x1 ? img->y * 32 : (img->y / 8) * 32;
     out->gp = 0;
     if (out->ncell <= 0)
         return -1;
-    size_t npx = (size_t)img->w * (size_t)img->h;
+    size_t npx = (size_t)img->x * (size_t)img->y;
     int *gidx = malloc(npx * sizeof(*gidx));
     double *full = malloc((size_t)out->ncell * (size_t)out->gsize * sizeof(*full));
     if (!gidx || !full) {
@@ -21,7 +21,7 @@ int bank_hist_build(const zxn_image_t *img, int mode_8x1, int bits, bank_hist_t 
         return -1;
     }
     zxn_grid_index_image(img, bits, gidx);
-    zxn_cell_histograms(gidx, img->w, img->h, mode_8x1, out->gsize, full, &out->ncell);
+    zxn_cell_histograms(gidx, img->x, img->y, mode_8x1, out->gsize, full, &out->ncell);
     free(gidx);
     int gp = 0;
     for (int g = 0; g < out->gsize; g++) {

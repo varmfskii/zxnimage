@@ -23,7 +23,7 @@ SRC = src/add_shifted.c src/alias_name.c src/apply_external_or_palette.c \
        src/legacy_extend_unique.c src/legacy_indexed_or_nibble.c \
        src/legacy_misc.c \
        src/load_binary_palette.c src/median_cut_buckets.c src/method_name.c \
-       src/metric.c src/mix_cost.c src/nearest_in_space.c src/nearest_pal.c \
+       src/metric.c src/mix_cost.c src/nearest_in_space.c \
        src/new_bm.c src/new_ixed.c src/new_pal.c src/new_rgb.c \
        src/next_pow2_clamped.c src/nextpal.c src/pack.c src/palette.c \
        src/palix.c src/palixg.c src/pam_base_format.c src/pam_plain_bit.c \
@@ -61,7 +61,7 @@ SRC = src/add_shifted.c src/alias_name.c src/apply_external_or_palette.c \
        src/zxn_legacy_dither_error_diffusion.c \
        src/zxn_legacy_dither_nibble.c src/zxn_legacy_dither_ordered_bayer.c \
        src/zxn_legacy_dither_shr.c src/zxn_make_grid.c \
-       src/zxn_nearest_palette_rgb.c src/zxn_pack_mc_screen.c \
+       src/zxn_pack_mc_screen.c \
        src/zxn_pack_mlt_screen.c src/zxn_pack_nibbles.c \
        src/zxn_pack_shc_screen.c src/zxn_pack_shr_screen.c \
        src/zxn_pack_sl2_640x256_linear.c src/zxn_pack_zx_screen.c \

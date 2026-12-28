@@ -15,13 +15,13 @@ static int write_bin(const char *dir, const char *name, const void *data, size_t
     return rc;
 }
 
-static int write_rgb(const char *dir, const char *name, const zxn_rgb_t *c, int n)
+static int write_rgb(const char *dir, const char *name, const rgba_t *c, int n)
 {
     uint8_t *buf = malloc((size_t)n * 3);
     for (int i = 0; i < n; i++) {
-        buf[i * 3 + 0] = c[i].r;
-        buf[i * 3 + 1] = c[i].g;
-        buf[i * 3 + 2] = c[i].b;
+        buf[i * 3 + 0] = c[i].p[R];
+        buf[i * 3 + 1] = c[i].p[G];
+        buf[i * 3 + 2] = c[i].p[B];
     }
     int rc = write_bin(dir, name, buf, (size_t)n * 3);
     free(buf);
@@ -32,13 +32,13 @@ int main(int argc, char **argv)
 {
     if (argc < 3) return 2;
     const char *img_path = argv[1], *dir = argv[2];
-    zxn_image_t img;
+    rgb_t img;
     if (zxn_image_load_ppm(img_path, &img) != 0) return 3;
-    zxn_rgb_t pal[16];
+    rgba_t pal[16];
     int pn = 0;
     if (zxn_build_indexed_palette(&img, 16, pal, &pn) != 0 || pn != 16) return 4;
     write_rgb(dir, "pal_indexed16.rgb", pal, 16);
-    zxn_rgb_t tmp[ZXN_MAX_PALETTE_COLORS];
+    rgba_t tmp[ZXN_MAX_PALETTE_COLORS];
     if (zxn_build_nodither_palette(&img, 16, tmp, &pn) != 0) return 4;
     write_rgb(dir, "pal_nodither16.rgb", tmp, pn);
     if (zxn_build_corner_mediancut_palette(&img, 16, tmp, &pn) != 0) return 4;
@@ -61,7 +61,7 @@ int main(int argc, char **argv)
     free(nib);
 
     zxn_attr_ctx_t ctx;
-    zxn_attr_ctx_init(&ctx);
+    if (zxn_attr_ctx_init(&ctx) != 0) return 6;
     uint8_t attrs[24 * 32], scan[192 * 32], grid[24 * 32 * 8], grid2[24 * 32 * 8];
     if (zxn_choose_attributes(&img, &ctx, 0, attrs) != 24) return 6;
     write_bin(dir, "attrs_classic_scr.bin", attrs, 24 * 32);
@@ -92,8 +92,8 @@ int main(int argc, char **argv)
     /* pairs with flat black/white */
     {
         size_t n = 256 * 192;
-        zxn_rgb_t *ink = malloc(n * sizeof(*ink));
-        zxn_rgb_t *paper = malloc(n * sizeof(*paper));
+        rgba_t *ink = malloc(n * sizeof(*ink));
+        rgba_t *paper = malloc(n * sizeof(*paper));
         uint8_t *mask = malloc(n);
         for (size_t i = 0; i < n; i++) { ink[i] = pal[15]; paper[i] = pal[0]; }
         zxn_dither_options_t opt;
@@ -115,11 +115,12 @@ int main(int argc, char **argv)
         opt.assign = 0;
         zxn_palette_result_t res;
         if (zxn_choose_palette(&img, &opt, &res) != 0) return 10;
-        write_rgb(dir, "legacy_bank_ink07.rgb", res.ink_bank, res.ink_n);
-        write_rgb(dir, "legacy_bank_paper07.rgb", res.paper_bank, res.paper_n);
+        write_rgb(dir, "legacy_bank_ink07.rgb", res.ink_bank.dat, res.ink_bank.l);
+        write_rgb(dir, "legacy_bank_paper07.rgb", res.paper_bank.dat, res.paper_bank.l);
         zxn_palette_result_free(&res);
     }
 
+    zxn_attr_ctx_free(&ctx);
     free(idx);
     zxn_image_free(&img);
     return 0;

@@ -2,7 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void save_preview(const conv_cfg_t *cfg, zxn_image_t *preview,
+void save_preview(const conv_cfg_t *cfg, rgb_t *preview,
                          int *preview_live, int *rc) {
     if (*rc != 0 || !cfg->preview_path)
         return;

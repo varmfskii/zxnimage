@@ -1,19 +1,13 @@
 #include "zxn_internal.h"
-#include <ctype.h>
-#include <errno.h>
-#include <limits.h>
-#include <math.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-void zxn_image_free(zxn_image_t *img)
+void zxn_image_free(rgb_t *img)
 {
     if (!img)
         return;
-    free(img->px);
-    img->px = NULL;
-    img->w = img->h = 0;
+    free_rgb(*img);
+    memset(img, 0, sizeof(*img));
 }
 
 int read_int_token(FILE *fp, int *out)

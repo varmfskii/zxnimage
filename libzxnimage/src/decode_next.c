@@ -3,8 +3,8 @@
 #include <string.h>
 
 int decode_next(const uint8_t *data, size_t len, const conv_cfg_t *cfg,
-                       zxn_image_t *img_out, zxn_rgb_t *pal_out, int *pal_n) {
-    zxn_rgb_t pal[ZXN_MAX_PALETTE_COLORS];
+                       rgb_t *img_out, rgba_t *pal_out, int *pal_n) {
+    rgba_t pal[ZXN_MAX_PALETTE_COLORS];
     int n = 0;
     const uint8_t *payload = data;
     size_t payload_len = 0;
@@ -98,25 +98,25 @@ int decode_next(const uint8_t *data, size_t len, const conv_cfg_t *cfg,
 
     if (cfg->fmt == FMT_SL2 && sl2_mode == 1) {
         /* 320x256 column-major payload: byte x*256 + y */
-        img_out->w = 320;
-        img_out->h = 256;
-        img_out->px = malloc((size_t)320 * 256 * sizeof(zxn_rgb_t));
-        if (!img_out->px)
+        img_out->x = 320;
+        img_out->y = 256;
+        img_out->dat[0] = malloc((size_t)320 * 256 * sizeof(rgba_t));
+        if (!img_out->dat)
             return -1;
         for (int x = 0; x < 320; x++) {
             for (int y = 0; y < 256; y++) {
                 uint8_t idx = payload[(size_t)x * 256 + (size_t)y];
                 if (idx >= n)
                     return -1;
-                img_out->px[(size_t)y * 320 + (size_t)x] = pal[idx];
+                img_out->dat[0][(size_t)y * 320 + (size_t)x] = pal[idx];
             }
         }
     } else if (cfg->fmt == FMT_SL2 && sl2_mode == 2) {
         /* 640x256 column-pair nibbles: byte (x/2)*256 + y */
-        img_out->w = 640;
-        img_out->h = 256;
-        img_out->px = malloc((size_t)640 * 256 * sizeof(zxn_rgb_t));
-        if (!img_out->px)
+        img_out->x = 640;
+        img_out->y = 256;
+        img_out->dat[0] = malloc((size_t)640 * 256 * sizeof(rgba_t));
+        if (!img_out->dat)
             return -1;
         for (int xb = 0; xb < 320; xb++) {
             for (int y = 0; y < 256; y++) {
@@ -125,8 +125,8 @@ int decode_next(const uint8_t *data, size_t len, const conv_cfg_t *cfg,
                 int lo = b & 15;
                 if (hi >= n || lo >= n)
                     return -1;
-                img_out->px[(size_t)y * 640 + (size_t)(xb * 2)] = pal[hi];
-                img_out->px[(size_t)y * 640 + (size_t)(xb * 2 + 1)] = pal[lo];
+                img_out->dat[0][(size_t)y * 640 + (size_t)(xb * 2)] = pal[hi];
+                img_out->dat[0][(size_t)y * 640 + (size_t)(xb * 2 + 1)] = pal[lo];
             }
         }
     } else {
@@ -135,7 +135,7 @@ int decode_next(const uint8_t *data, size_t len, const conv_cfg_t *cfg,
             return -1;
     }
     if (pal_out && pal_n) {
-        memcpy(pal_out, pal, sizeof(zxn_rgb_t) * (size_t)n);
+        memcpy(pal_out, pal, sizeof(rgba_t) * (size_t)n);
         *pal_n = n;
     }
     return 0;

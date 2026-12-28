@@ -6,22 +6,22 @@
 #include <stdlib.h>
 #include <string.h>
 
-int zxn_dither_nibble_packed(const zxn_image_t *img, const zxn_rgb_t *pal, int n,
+int zxn_dither_nibble_packed(const rgb_t *img, const rgba_t *pal, int n,
                              const zxn_dither_options_t *opt,
                              uint8_t *packed_out, uint8_t *nibble_grid_out,
-                             zxn_image_t *preview_out)
+                             rgb_t *preview_out)
 {
-    if (!img || !img->px || img->w <= 0 || img->h <= 0 || img->w % 2 != 0 || !packed_out)
+    if (!img || !img->dat || img->x <= 0 || img->y <= 0 || img->x % 2 != 0 || !packed_out)
         return -1;
     int npal = n < 16 ? n : 16;
-    size_t total = (size_t)img->w * (size_t)img->h;
+    size_t total = (size_t)img->x * (size_t)img->y;
     uint8_t *idx = malloc(total);
     if (!idx) return -1;
     if (dither_palette_impl(img, pal, npal, opt, idx, preview_out) != 0) {
         free(idx);
         return -1;
     }
-    int w = img->w, h = img->h, rb = w / 2;
+    int w = img->x, h = img->y, rb = w / 2;
     for (int y = 0; y < h; y++) {
         for (int bx = 0; bx < rb; bx++) {
             uint8_t hi = (uint8_t)(idx[(size_t)y * (size_t)w + (size_t)bx * 2] & 0x0F);

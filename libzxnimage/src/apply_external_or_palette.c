@@ -3,7 +3,7 @@
 #include <string.h>
 
 int apply_external_or_palette(const conv_cfg_t *cfg, const uint8_t *data,
-                                     size_t len, int n_colors, zxn_rgb_t *pal,
+                                     size_t len, int n_colors, rgba_t *pal,
                                      int *pal_n) {
     if (cfg->pal_in_path) {
         if (conv_load_external_palette(cfg->pal_in_path, pal, pal_n) != 0)

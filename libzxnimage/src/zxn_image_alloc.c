@@ -1,24 +1,20 @@
 #include "zxn_internal.h"
-#include <ctype.h>
-#include <errno.h>
-#include <limits.h>
-#include <math.h>
-#include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
-zxn_image_t zxn_image_alloc(int w, int h)
+rgb_t zxn_image_alloc(int w, int h)
 {
-    zxn_image_t img;
-    img.w = w;
-    img.h = h;
-    img.px = NULL;
-    if (w > 0 && h > 0 &&
-        (size_t)w <= SIZE_MAX / (size_t)h / sizeof(*img.px)) {
-        img.px = calloc((size_t)w * (size_t)h, sizeof(*img.px));
-        if (img.px)
-            return img;
-    }
-    img.w = img.h = 0;
+    rgb_t img = {0};
+    size_t total;
+    if (w <= 0 || h <= 0)
+        return img;
+    total = (size_t)w * (size_t)h;
+    if ((size_t)w != total / (size_t)h || total > SIZE_MAX / sizeof(rgba_t))
+        return img;
+    img = new_rgb(w, h, 0);
+    if (!img.dat)
+        return (rgb_t){0};
+    memset(img.dat[0], 0, total * sizeof(rgba_t));
+    for (size_t i = 0; i < total; i++)
+        img.dat[0][i].p[A] = 255;
     return img;
 }

@@ -14,8 +14,8 @@ static int checks = 0;
     } \
 } while (0)
 
-static int rgb_eq(zxn_rgb_t a, zxn_rgb_t b) {
-    return a.r == b.r && a.g == b.g && a.b == b.b;
+static int rgb_eq(rgba_t a, rgba_t b) {
+    return a.p[R] == b.p[R] && a.p[G] == b.p[G] && a.p[B] == b.p[B];
 }
 
 static void write_file(const char *path, const void *data, size_t len) {
@@ -42,38 +42,38 @@ static void test_text_format(void) {
         "0 255 0\n"
         "0 0 255\n";
     write_file("/tmp/pal_test_text.pal", txt, strlen(txt));
-    zxn_rgb_t pal[ZXN_MAX_PALETTE_COLORS];
+    rgba_t pal[ZXN_MAX_PALETTE_COLORS];
     int n = 0;
     CHECK(conv_palette_load("/tmp/pal_test_text.pal", pal,
                         ZXN_MAX_PALETTE_COLORS, &n) == 0, "text load");
     CHECK(n == 4, "text count");
-    CHECK(rgb_eq(pal[0], (zxn_rgb_t){0, 0, 0}), "text color 0");
-    CHECK(rgb_eq(pal[1], (zxn_rgb_t){255, 0, 0}), "text color 1");
-    CHECK(rgb_eq(pal[2], (zxn_rgb_t){0, 255, 0}), "text color 2");
-    CHECK(rgb_eq(pal[3], (zxn_rgb_t){0, 0, 255}), "text color 3");
+    CHECK(rgb_eq(pal[0], (rgba_t){.p = {0, 0, 0, 255}}), "text color 0");
+    CHECK(rgb_eq(pal[1], (rgba_t){.p = {255, 0, 0, 255}}), "text color 1");
+    CHECK(rgb_eq(pal[2], (rgba_t){.p = {0, 255, 0, 255}}), "text color 2");
+    CHECK(rgb_eq(pal[3], (rgba_t){.p = {0, 0, 255, 255}}), "text color 3");
 }
 
 static void test_raw8_format(void) {
     uint8_t raw[4] = {0x00, 0xE0, 0x03, 0xFF};
     write_file("/tmp/pal_test_raw8.pal", raw, sizeof(raw));
-    zxn_rgb_t pal[ZXN_MAX_PALETTE_COLORS];
+    rgba_t pal[ZXN_MAX_PALETTE_COLORS];
     int n = 0;
     CHECK(conv_palette_load("/tmp/pal_test_raw8.pal", pal,
                         ZXN_MAX_PALETTE_COLORS, &n) == 0, "raw8 load");
     CHECK(n == 4, "raw8 count");
-    CHECK(rgb_eq(pal[0], (zxn_rgb_t){0, 0, 0}), "raw8 color 0");
-    CHECK(rgb_eq(pal[1], (zxn_rgb_t){255, 0, 0}), "raw8 color 1");
-    CHECK(rgb_eq(pal[2], (zxn_rgb_t){0, 0, 255}), "raw8 color 2");
-    CHECK(rgb_eq(pal[3], (zxn_rgb_t){255, 255, 255}), "raw8 color 3");
+    CHECK(rgb_eq(pal[0], (rgba_t){.p = {0, 0, 0, 255}}), "raw8 color 0");
+    CHECK(rgb_eq(pal[1], (rgba_t){.p = {255, 0, 0, 255}}), "raw8 color 1");
+    CHECK(rgb_eq(pal[2], (rgba_t){.p = {0, 0, 255, 255}}), "raw8 color 2");
+    CHECK(rgb_eq(pal[3], (rgba_t){.p = {255, 255, 255, 255}}), "raw8 color 3");
 }
 
 static void test_raw9_format(void) {
-    zxn_rgb_t want[3] = {{0, 0, 0}, {255, 0, 255}, {0, 255, 255}};
+    rgba_t want[3] = {{.p = {0, 0, 0, 255}}, {.p = {255, 0, 255, 255}}, {.p = {0, 255, 255, 255}}};
     uint8_t raw[6];
     for (int i = 0; i < 3; i++)
         zxn_rgb_to_9bit_bytes(want[i], &raw[2 * i], &raw[2 * i + 1]);
     write_file("/tmp/pal_test_raw9.pal", raw, sizeof(raw));
-    zxn_rgb_t pal[ZXN_MAX_PALETTE_COLORS];
+    rgba_t pal[ZXN_MAX_PALETTE_COLORS];
     int n = 0;
     CHECK(conv_palette_load("/tmp/pal_test_raw9.pal", pal,
                         ZXN_MAX_PALETTE_COLORS, &n) == 0, "raw9 load");
@@ -90,19 +90,19 @@ static void test_rgba_format(void) {
         100, 110, 120, 0xFF
     };
     write_file("/tmp/pal_test_rgba.pal", raw, sizeof(raw));
-    zxn_rgb_t pal[ZXN_MAX_PALETTE_COLORS];
+    rgba_t pal[ZXN_MAX_PALETTE_COLORS];
     int n = 0;
     CHECK(conv_palette_load("/tmp/pal_test_rgba.pal", pal,
                         ZXN_MAX_PALETTE_COLORS, &n) == 0, "rgba load");
     CHECK(n == 4, "rgba count");
-    CHECK(rgb_eq(pal[0], (zxn_rgb_t){10, 20, 30}), "rgba color 0");
-    CHECK(rgb_eq(pal[1], (zxn_rgb_t){40, 50, 60}), "rgba color 1");
-    CHECK(rgb_eq(pal[2], (zxn_rgb_t){70, 80, 90}), "rgba color 2");
-    CHECK(rgb_eq(pal[3], (zxn_rgb_t){100, 110, 120}), "rgba color 3");
+    CHECK(rgb_eq(pal[0], (rgba_t){.p = {10, 20, 30, 255}}), "rgba color 0");
+    CHECK(rgb_eq(pal[1], (rgba_t){.p = {40, 50, 60, 255}}), "rgba color 1");
+    CHECK(rgb_eq(pal[2], (rgba_t){.p = {70, 80, 90, 255}}), "rgba color 2");
+    CHECK(rgb_eq(pal[3], (rgba_t){.p = {100, 110, 120, 255}}), "rgba color 3");
 }
 
 static void test_bad_files(void) {
-    zxn_rgb_t pal[ZXN_MAX_PALETTE_COLORS];
+    rgba_t pal[ZXN_MAX_PALETTE_COLORS];
     int n = 0;
     CHECK(conv_palette_load("/tmp/pal_test_missing.pal", pal,
                         ZXN_MAX_PALETTE_COLORS, &n) != 0, "missing file");

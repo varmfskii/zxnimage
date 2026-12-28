@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-int parse_text_palette(const uint8_t *buf, size_t len, zxn_rgb_t *out,
+int parse_text_palette(const uint8_t *buf, size_t len, rgba_t *out,
 			      int max, int *out_n) {
     char *s = malloc(len + 1);
     if (!s)
@@ -43,9 +43,10 @@ int parse_text_palette(const uint8_t *buf, size_t len, zxn_rgb_t *out,
 	    q = end;
 	}
 	if (got == 3) {
-	    out[cnt].r = (uint8_t)vals[0];
-	    out[cnt].g = (uint8_t)vals[1];
-	    out[cnt].b = (uint8_t)vals[2];
+	    out[cnt].p[R] = (uint8_t)vals[0];
+	    out[cnt].p[G] = (uint8_t)vals[1];
+	    out[cnt].p[B] = (uint8_t)vals[2];
+	    out[cnt].p[A] = 255;
 	    cnt++;
 	}
     }

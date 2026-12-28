@@ -3,17 +3,17 @@
 #include <string.h>
 
 int decode_attr_format(const uint8_t *data, size_t len,
-                              const conv_cfg_t *cfg, zxn_image_t *img_out,
-                              zxn_rgb_t *pal_out, int *pal_n) {
+                              const conv_cfg_t *cfg, rgb_t *img_out,
+                              rgba_t *pal_out, int *pal_n) {
     size_t base = cfg->fmt == FMT_SCR ? 6912 : 12288;
     if (len < base)
         return -1;
     const uint8_t *ext = data + base;
     size_t ext_len = len - base;
 
-    zxn_rgb_t defpal[16];
-    zxn_classic_16_palette(defpal, (zxn_rgb_t){0, 0, 0});
-    zxn_rgb_t pal[ZXN_MAX_PALETTE_COLORS];
+    rgba_t defpal[16];
+    zxn_classic_16_palette(defpal, (rgba_t){.p = {0, 0, 0, 255}});
+    rgba_t pal[ZXN_MAX_PALETTE_COLORS];
     int pal_used = 16;
     int mode = 0; /* 0 classic, 1 ulaplus, 2 ulanext */
     int ink_n = 0, paper_n = 0, bits = 8;
@@ -83,10 +83,10 @@ int decode_attr_format(const uint8_t *data, size_t len,
         }
     }
 
-    img_out->w = 256;
-    img_out->h = 192;
-    img_out->px = malloc((size_t)256 * 192 * sizeof(zxn_rgb_t));
-    if (!img_out->px)
+    img_out->x = 256;
+    img_out->y = 192;
+    img_out->dat[0] = malloc((size_t)256 * 192 * sizeof(rgba_t));
+    if (!img_out->dat)
         return -1;
 
     int shift = 0;
@@ -121,7 +121,7 @@ int decode_attr_format(const uint8_t *data, size_t len,
             (void)by;
             (void)dy;
             uint8_t bits_byte = data[off];
-            zxn_rgb_t ink, paper;
+            rgba_t ink, paper;
             if (mode == 0) {
                 if (pal_used < 16)
                     return -1;
@@ -146,13 +146,13 @@ int decode_attr_format(const uint8_t *data, size_t len,
             for (int bit = 0; bit < 8; bit++) {
                 int x = bx * 8 + bit;
                 int set = (bits_byte & (0x80 >> bit)) != 0;
-                img_out->px[(size_t)y * 256 + (size_t)x] = set ? ink : paper;
+                img_out->dat[0][(size_t)y * 256 + (size_t)x] = set ? ink : paper;
             }
         }
     }
     if (pal_out && pal_n) {
         int n = pal_used < ZXN_MAX_PALETTE_COLORS ? pal_used : ZXN_MAX_PALETTE_COLORS;
-        memcpy(pal_out, pal, sizeof(zxn_rgb_t) * (size_t)n);
+        memcpy(pal_out, pal, sizeof(rgba_t) * (size_t)n);
         *pal_n = n;
     }
     (void)mask;

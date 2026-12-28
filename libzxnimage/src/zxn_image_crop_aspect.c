@@ -7,23 +7,23 @@
 #include <stdlib.h>
 #include <string.h>
 
-int zxn_image_crop_aspect(const zxn_image_t *src, int target_w, int target_h,
-                          zxn_image_t *out)
+int zxn_image_crop_aspect(const rgb_t *src, int target_w, int target_h,
+                          rgb_t *out)
 {
     int width, height, left = 0, top = 0, new_w, new_h;
     double current_ratio, target_ratio;
-    zxn_image_t dst;
-    if (!src || !src->px || !out || src->w <= 0 || src->h <= 0 ||
+    rgb_t dst;
+    if (!src || !src->dat || !out || src->x <= 0 || src->y <= 0 ||
         target_w <= 0 || target_h <= 0)
         return -1;
-    width = src->w;
-    height = src->h;
+    width = src->x;
+    height = src->y;
     current_ratio = (double)width / (double)height;
     target_ratio = (double)target_w / (double)target_h;
     if (fabs(current_ratio - target_ratio) < 1e-6) {
         dst = zxn_image_alloc(width, height);
-        if (!dst.px) return -1;
-        memcpy(dst.px, src->px, (size_t)width * (size_t)height * sizeof(*dst.px));
+        if (!dst.dat) return -1;
+        memcpy(dst.dat[0], src->dat[0], (size_t)width * (size_t)height * sizeof(*dst.dat[0]));
         *out = dst;
         return 0;
     }
@@ -39,12 +39,12 @@ int zxn_image_crop_aspect(const zxn_image_t *src, int target_w, int target_h,
     if (new_w <= 0 || new_h <= 0 || new_w > width || new_h > height)
         return -1;
     dst = zxn_image_alloc(new_w, new_h);
-    if (!dst.px)
+    if (!dst.dat)
         return -1;
     for (int y = 0; y < new_h; y++)
         for (int x = 0; x < new_w; x++)
-            dst.px[(size_t)y * (size_t)new_w + (size_t)x] =
-                src->px[(size_t)(y + top) * (size_t)width + (size_t)(x + left)];
+            dst.dat[0][(size_t)y * (size_t)new_w + (size_t)x] =
+                src->dat[0][(size_t)(y + top) * (size_t)width + (size_t)(x + left)];
     *out = dst;
     return 0;
 }

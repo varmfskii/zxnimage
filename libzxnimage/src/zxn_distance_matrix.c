@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-int zxn_distance_matrix(const zxn_rgb_t *colors, int n, zxn_metric_t metric, double *d)
+int zxn_distance_matrix(const rgba_t *colors, int n, zxn_metric_t metric, double *d)
 {
     double *space;
     if (n <= 0)

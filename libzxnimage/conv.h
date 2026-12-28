@@ -14,6 +14,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
+/* Screen file formats supported by the converter commands. */
 typedef enum {
     FMT_SCR = 0,
     FMT_SHC,
@@ -34,6 +35,7 @@ typedef enum {
 #define CONV_OPT_PAL_APPEND 0x0008u /* --no-pal-append otherwise */
 #define CONV_OPT_NXI_PREFIX 0x0010u /* --no-nxi-pal-prefix otherwise */
 
+/* Fixed description of one converter command. */
 typedef struct {
     const char *name;       /* command name, e.g. "ppmtoscr" */
     int fmt;                /* conv_format_t value */
@@ -42,6 +44,7 @@ typedef struct {
     const char *summary;    /* one-line description for --help */
 } conv_cmd_t;
 
+/* Parsed options and defaults for one converter run. */
 typedef struct {
     int fmt;
     int decode;             /* 0 = PPM to screen, 1 = screen to PPM */
@@ -92,28 +95,45 @@ typedef struct {
 } conv_cfg_t;
 
 /* conv_cli.c */
+/* Parse argc/argv for cmd into cfg and fill command defaults.
+ * Returns 0 on success, -1 on a bad option or missing input. --help, --version
+ * and usage errors exit the process. */
 int conv_parse_args(int argc, char **argv, conv_cfg_t *cfg,
                     const conv_cmd_t *cmd);
+/* Return the short format name ("scr", "shc", ...), or "?" if unknown. */
 const char *conv_format_name(int fmt);
 
 /* conv_encode.c */
-int conv_encode(const zxn_image_t *src, const conv_cfg_t *cfg,
+/* Encode src to screen bytes according to cfg. *out receives a malloc'd
+ * buffer of *out_len bytes and pal_out receives up to *pal_n colours.
+ * Returns 0 on success, -1 on error. */
+int conv_encode(const rgb_t *src, const conv_cfg_t *cfg,
                 uint8_t **out, size_t *out_len,
-                zxn_rgb_t *pal_out, int *pal_n);
+                rgba_t *pal_out, int *pal_n);
 
 /* conv_decode.c */
+/* Decode screen bytes to an allocated image in img_out and up to *pal_n
+ * colours in pal_out. Returns 0 on success, -1 on error. */
 int conv_decode(const uint8_t *data, size_t len, const conv_cfg_t *cfg,
-                zxn_image_t *img_out, zxn_rgb_t *pal_out, int *pal_n);
+                rgb_t *img_out, rgba_t *pal_out, int *pal_n);
 
 /* conv_run.c */
+/* Run one converter command: read input, encode or decode, and write the
+ * output files named in cfg. Returns 0 on success, 1 on error. */
 int conv_run(conv_cfg_t *cfg);
 
 /* conv_palette_io.c */
-int conv_palette_load(const char *path, zxn_rgb_t *out, int max, int *out_n);
+/* Load a text or binary palette file into out with at most max colours.
+ * *out_n receives the colour count. Returns 0 on success, -1 on error. */
+int conv_palette_load(const char *path, rgba_t *out, int max, int *out_n);
 
 /* palette helpers for decode */
+/* Decode n_colors from a palette byte block: one 8-bit byte per colour or two
+ * 9-bit bytes per colour. Returns 0 on success, -1 on error. */
 int conv_decode_palette(const uint8_t *pal_bytes, size_t pal_len,
-                        int n_colors, zxn_rgb_t *out, int *out_n);
-int conv_load_external_palette(const char *path, zxn_rgb_t *out, int *out_n);
+                        int n_colors, rgba_t *out, int *out_n);
+/* Load an external palette file with the library palette limit.
+ * Returns 0 on success, -1 on error. */
+int conv_load_external_palette(const char *path, rgba_t *out, int *out_n);
 
 #endif /* ZXN_CONV_H */

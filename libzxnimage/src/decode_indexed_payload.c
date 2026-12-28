@@ -4,12 +4,12 @@
 
 int decode_indexed_payload(const uint8_t *payload, size_t payload_len,
                                   int w, int h, int nibble,
-                                  const zxn_rgb_t *pal, int pal_n,
-                                  zxn_image_t *img_out) {
-    img_out->w = w;
-    img_out->h = h;
-    img_out->px = malloc((size_t)w * (size_t)h * sizeof(zxn_rgb_t));
-    if (!img_out->px)
+                                  const rgba_t *pal, int pal_n,
+                                  rgb_t *img_out) {
+    img_out->x = w;
+    img_out->y = h;
+    img_out->dat[0] = malloc((size_t)w * (size_t)h * sizeof(rgba_t));
+    if (!img_out->dat)
         return -1;
     if (nibble) {
         for (int y = 0; y < h; y++) {
@@ -22,8 +22,8 @@ int decode_indexed_payload(const uint8_t *payload, size_t payload_len,
                 int lo = b & 15;
                 if (hi >= pal_n || lo >= pal_n)
                     return -1;
-                img_out->px[(size_t)y * (size_t)w + (size_t)x] = pal[hi];
-                img_out->px[(size_t)y * (size_t)w + (size_t)(x + 1)] = pal[lo];
+                img_out->dat[0][(size_t)y * (size_t)w + (size_t)x] = pal[hi];
+                img_out->dat[0][(size_t)y * (size_t)w + (size_t)(x + 1)] = pal[lo];
             }
         }
     } else {
@@ -33,7 +33,7 @@ int decode_indexed_payload(const uint8_t *payload, size_t payload_len,
             uint8_t idx = payload[i];
             if (idx >= pal_n)
                 return -1;
-            img_out->px[i] = pal[idx];
+            img_out->dat[0][i] = pal[idx];
         }
     }
     return 0;

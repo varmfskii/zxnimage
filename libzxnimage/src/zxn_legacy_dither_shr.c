@@ -3,13 +3,13 @@
 #include <stdlib.h>
 #include <string.h>
 
-int zxn_legacy_dither_shr(const zxn_image_t *img, zxn_rgb_t c_paper, zxn_rgb_t c_ink,
+int zxn_legacy_dither_shr(const rgb_t *img, rgba_t c_paper, rgba_t c_ink,
                           const char *mode, double error_clamp,
-                          uint8_t *bitmap_out, zxn_image_t *preview_out)
+                          uint8_t *bitmap_out, rgb_t *preview_out)
 {
     const char *canon;
     int w = 512, h = 192;
-    if (!img || !img->px || !bitmap_out || img->w != w || img->h != h ||
+    if (!img || !img->dat || !bitmap_out || img->x != w || img->y != h ||
         !isfinite(error_clamp) || error_clamp < 0.0)
         return -1;
     canon = zxn_dither_canonical(mode);
@@ -20,16 +20,16 @@ int zxn_legacy_dither_shr(const zxn_image_t *img, zxn_rgb_t c_paper, zxn_rgb_t c
     size_t total = (size_t)w * (size_t)h;
     uint8_t *bits = calloc(total, 1);
     if (!bits) return -1;
-    zxn_rgb_t *preview = NULL;
+    rgba_t *preview = NULL;
     if (preview_out) {
         *preview_out = zxn_image_alloc(w, h);
-        if (!preview_out->px) { free(bits); return -1; }
-        preview = preview_out->px;
+        if (!preview_out->dat) { free(bits); return -1; }
+        preview = preview_out->dat[0];
     }
     if (strcmp(canon, "none") == 0) {
         for (size_t i = 0; i < total; i++) {
-            zxn_rgb_t p = img->px[i];
-            if (sq_rgb_dist(p, c_ink) < sq_rgb_dist(p, c_paper)) {
+            rgba_t p = img->dat[0][i];
+            if (col_dist(p, c_ink) < col_dist(p, c_paper)) {
                 bits[i] = 1;
                 if (preview) preview[i] = c_ink;
             } else {
@@ -37,18 +37,18 @@ int zxn_legacy_dither_shr(const zxn_image_t *img, zxn_rgb_t c_paper, zxn_rgb_t c
             }
         }
     } else if (strcmp(canon, "bayer") == 0) {
-        double abx = (double)c_ink.r - c_paper.r;
-        double aby = (double)c_ink.g - c_paper.g;
-        double abz = (double)c_ink.b - c_paper.b;
+        double abx = (double)c_ink.p[R] - c_paper.p[R];
+        double aby = (double)c_ink.p[G] - c_paper.p[G];
+        double abz = (double)c_ink.p[B] - c_paper.p[B];
         double ab_len_sq = abx * abx + aby * aby + abz * abz;
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
-                zxn_rgb_t p = img->px[(size_t)y * (size_t)w + (size_t)x];
+                rgba_t p = img->dat[0][(size_t)y * (size_t)w + (size_t)x];
                 double t = 0.0;
                 if (ab_len_sq != 0.0) {
-                    double apx = (double)p.r - c_paper.r;
-                    double apy = (double)p.g - c_paper.g;
-                    double apz = (double)p.b - c_paper.b;
+                    double apx = (double)p.p[R] - c_paper.p[R];
+                    double apy = (double)p.p[G] - c_paper.p[G];
+                    double apz = (double)p.p[B] - c_paper.p[B];
                     t = (apx * abx + apy * aby + apz * abz) / ab_len_sq;
                     if (t < 0.0) t = 0.0;
                     else if (t > 1.0) t = 1.0;
@@ -77,9 +77,9 @@ int zxn_legacy_dither_shr(const zxn_image_t *img, zxn_rgb_t c_paper, zxn_rgb_t c
             return -1;
         }
         for (size_t i = 0; i < total; i++) {
-            buf[i * 3 + 0] = (double)img->px[i].r;
-            buf[i * 3 + 1] = (double)img->px[i].g;
-            buf[i * 3 + 2] = (double)img->px[i].b;
+            buf[i * 3 + 0] = (double)img->dat[0][i].p[R];
+            buf[i * 3 + 1] = (double)img->dat[0][i].p[G];
+            buf[i * 3 + 2] = (double)img->dat[0][i].p[B];
         }
         for (int y = 0; y < h; y++) {
             int dir = (y % 2 == 0) ? 1 : -1;
@@ -87,18 +87,18 @@ int zxn_legacy_dither_shr(const zxn_image_t *img, zxn_rgb_t c_paper, zxn_rgb_t c
             int end = dir > 0 ? w : -1;
             for (int x = start; x != end; x += dir) {
                 size_t idx = (size_t)y * (size_t)w + (size_t)x;
-                zxn_rgb_t orig = img->px[idx];
-                double tr = fmax((double)orig.r - error_clamp,
-                                 fmin((double)orig.r + error_clamp, buf[idx * 3 + 0]));
-                double tg = fmax((double)orig.g - error_clamp,
-                                 fmin((double)orig.g + error_clamp, buf[idx * 3 + 1]));
-                double tb = fmax((double)orig.b - error_clamp,
-                                 fmin((double)orig.b + error_clamp, buf[idx * 3 + 2]));
-                double dri = tr - c_ink.r, dgi = tg - c_ink.g, dbi = tb - c_ink.b;
-                double drp = tr - c_paper.r, dgp = tg - c_paper.g, dbp = tb - c_paper.b;
+                rgba_t orig = img->dat[0][idx];
+                double tr = fmax((double)orig.p[R] - error_clamp,
+                                 fmin((double)orig.p[R] + error_clamp, buf[idx * 3 + 0]));
+                double tg = fmax((double)orig.p[G] - error_clamp,
+                                 fmin((double)orig.p[G] + error_clamp, buf[idx * 3 + 1]));
+                double tb = fmax((double)orig.p[B] - error_clamp,
+                                 fmin((double)orig.p[B] + error_clamp, buf[idx * 3 + 2]));
+                double dri = tr - c_ink.p[R], dgi = tg - c_ink.p[G], dbi = tb - c_ink.p[B];
+                double drp = tr - c_paper.p[R], dgp = tg - c_paper.p[G], dbp = tb - c_paper.p[B];
                 double dist_ink = dri * dri + dgi * dgi + dbi * dbi;
                 double dist_paper = drp * drp + dgp * dgp + dbp * dbp;
-                zxn_rgb_t chosen;
+                rgba_t chosen;
                 double er, eg, eb;
                 if (dist_ink < dist_paper) {
                     chosen = c_ink;

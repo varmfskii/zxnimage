@@ -7,12 +7,12 @@
 #include <stdlib.h>
 #include <string.h>
 
-int zxn_image_load_ppm(const char *path, zxn_image_t *out)
+int zxn_image_load_ppm(const char *path, rgb_t *out)
 {
     FILE *fp;
     char tok[32];
     int w, h, maxval, kind;
-    zxn_image_t img;
+    rgb_t img;
     size_t total;
     if (!path || !out)
         return -1;
@@ -37,7 +37,7 @@ int zxn_image_load_ppm(const char *path, zxn_image_t *out)
         return -1;
     }
     img = zxn_image_alloc(w, h);
-    if (!img.px) {
+    if (!img.dat) {
         fclose(fp);
         return -1;
     }
@@ -79,9 +79,10 @@ int zxn_image_load_ppm(const char *path, zxn_image_t *out)
                 read_int_token(fp, &b) != 0)
                 goto fail;
         }
-        img.px[i].r = scale_channel(r, maxval);
-        img.px[i].g = scale_channel(g, maxval);
-        img.px[i].b = scale_channel(b, maxval);
+        img.dat[0][i].p[R] = scale_channel(r, maxval);
+        img.dat[0][i].p[G] = scale_channel(g, maxval);
+        img.dat[0][i].p[B] = scale_channel(b, maxval);
+        img.dat[0][i].p[A] = 255;
     }
     fclose(fp);
     *out = img;

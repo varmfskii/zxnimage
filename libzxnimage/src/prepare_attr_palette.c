@@ -2,13 +2,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-int prepare_attr_palette(const zxn_image_t *img, const conv_cfg_t *cfg,
+int prepare_attr_palette(const rgb_t *img, const conv_cfg_t *cfg,
                                 int mode_8x1, const ext_pal_t *ext,
                                 pal_sel_t *sel, zxn_attr_ctx_t *ctx,
                                 const char *mode_name) {
     memset(sel, 0, sizeof(*sel));
     memset(ctx, 0, sizeof(*ctx));
-    zxn_attr_ctx_init(ctx);
+    if (zxn_attr_ctx_init(ctx) != 0)
+        return -1;
     const char *canon = zxn_dither_canonical(cfg->dither_name);
     if (cfg->ulanext) {
         int ink_arg = cfg->ink_colors > 0 ? (int)cfg->ink_colors : -1;
@@ -67,16 +68,16 @@ int prepare_attr_palette(const zxn_image_t *img, const conv_cfg_t *cfg,
             memset(&res, 0, sizeof(res));
             if (zxn_choose_palette(img, &popt, &res) != 0)
                 return -1;
-            int in = res.ink_n < n_ink ? res.ink_n : n_ink;
-            int pn = res.paper_n < n_paper ? res.paper_n : n_paper;
+            int in = res.ink_bank.l < n_ink ? res.ink_bank.l : n_ink;
+            int pn = res.paper_bank.l < n_paper ? res.paper_bank.l : n_paper;
             if (in < 1)
                 in = 1;
             if (pn < 1)
                 pn = 1;
             for (int i = 0; i < n_ink; i++)
-                sel->ink[i] = res.ink_bank[i % in];
+                sel->ink[i] = res.ink_bank.dat[i % in];
             for (int j = 0; j < n_paper; j++)
-                sel->paper[j] = res.paper_bank[j % pn];
+                sel->paper[j] = res.paper_bank.dat[j % pn];
             zxn_palette_result_free(&res);
         }
         int pn = 0;
@@ -97,10 +98,10 @@ int prepare_attr_palette(const zxn_image_t *img, const conv_cfg_t *cfg,
             return -1;
         ctx->ulanext = 1;
         ctx->mask = mask;
-        ctx->ink_bank = sel->ink;
-        ctx->ink_n = sel->ink_n;
-        ctx->paper_bank = sel->paper;
-        ctx->paper_n = sel->paper_n;
+        ctx->ink_bank.dat = sel->ink;
+        ctx->ink_bank.l = sel->ink_n;
+        ctx->paper_bank.dat = sel->paper;
+        ctx->paper_bank.l = sel->paper_n;
     } else if (cfg->ulaplus) {
         int base = 64;
         if (ext->n > 0) {
@@ -121,16 +122,19 @@ int prepare_attr_palette(const zxn_image_t *img, const conv_cfg_t *cfg,
             memset(&res, 0, sizeof(res));
             if (zxn_choose_palette(img, &popt, &res) != 0)
                 return -1;
-            int rn = res.palette_n;
+            int rn = res.palette.l;
             if (rn < 1)
                 rn = 1;
             for (int i = 0; i < base; i++)
-                sel->pal[i] = zxn_quantize_8bit(res.palette[i % rn]);
+                sel->pal[i] = zxn_quantize_8bit(res.palette.dat[i % rn]);
             zxn_palette_result_free(&res);
         }
         sel->n = base;
+        ctx->ulaplus_palette_64 = new_pal(64);
+        if (!ctx->ulaplus_palette_64.dat)
+            return -1;
         ctx->ulaplus = 1;
-        memcpy(ctx->ulaplus_palette_64, sel->pal, sizeof(zxn_rgb_t) * 64);
+        memcpy(ctx->ulaplus_palette_64.dat, sel->pal, sizeof(rgba_t) * 64);
         if (zxn_build_ulaplus_extension(sel->pal, sel->ext) != 0)
             return -1;
         sel->ext_len = 64;
@@ -138,12 +142,12 @@ int prepare_attr_palette(const zxn_image_t *img, const conv_cfg_t *cfg,
         if (ext->n > 0) {
             for (int i = 0; i < 16; i++)
                 sel->pal[i] = i < ext->n ? zxn_quantize_9bit(ext->pal[i])
-                                         : (zxn_rgb_t){0, 0, 0};
+                                         : (rgba_t){.p = {0, 0, 0, 255}};
         } else {
-            zxn_classic_16_palette(sel->pal, (zxn_rgb_t){0, 0, 0});
+            zxn_classic_16_palette(sel->pal, (rgba_t){.p = {0, 0, 0, 255}});
         }
         sel->n = 16;
-        memcpy(ctx->palette_16, sel->pal, sizeof(zxn_rgb_t) * 16);
+        memcpy(ctx->palette_16.dat, sel->pal, sizeof(rgba_t) * 16);
     }
     (void)mode_8x1;
     return 0;

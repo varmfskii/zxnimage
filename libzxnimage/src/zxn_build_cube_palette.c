@@ -5,11 +5,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-int zxn_build_cube_palette(const zxn_image_t *img, int size, int bits,
+int zxn_build_cube_palette(const rgb_t *img, int size, int bits,
                            zxn_metric_t metric, double weight_power,
-                           unsigned seed, zxn_rgb_t *out, int *out_n)
+                           unsigned seed, rgba_t *out, int *out_n)
 {
-    zxn_rgb_t grid[ZXN_MAX_GRID];
+    rgba_t grid[ZXN_MAX_GRID];
     double w[ZXN_MAX_GRID];
     int present[ZXN_MAX_GRID], P = 0;
     double *d = NULL;
@@ -60,7 +60,7 @@ int zxn_build_cube_palette(const zxn_image_t *img, int size, int bits,
     for (int ch = 0; ch < 3; ch++) {
         int vals[ZXN_MAX_GRID], order[ZXN_MAX_GRID];
         for (int i = 0; i < g; i++)
-            vals[i] = ch == 0 ? grid[i].r : (ch == 1 ? grid[i].g : grid[i].b);
+            vals[i] = ch == 0 ? grid[i].p[R] : (ch == 1 ? grid[i].p[G] : grid[i].p[B]);
         stable_argsort_int(vals, g, order);
         double cum[ZXN_MAX_GRID];
         double acc = 0.0;
@@ -95,8 +95,8 @@ int zxn_build_cube_palette(const zxn_image_t *img, int size, int bits,
                 int best = pool[0];
                 long best_d = -1;
                 for (int k = 0; k < npool; k++) {
-                    zxn_rgb_t c = grid[pool[k]];
-                    long dr = (long)c.r - r, dg = (long)c.g - gg, db = (long)c.b - b;
+                    rgba_t c = grid[pool[k]];
+                    long dr = (long)c.p[R] - r, dg = (long)c.p[G] - gg, db = (long)c.p[B] - b;
                     long dd = dr * dr + dg * dg + db * db;
                     if (best_d < 0 || dd < best_d) { best_d = dd; best = pool[k]; }
                 }

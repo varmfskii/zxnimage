@@ -77,9 +77,9 @@ int zxn_mode_valid(const char *mode)
            strcmp(mode, "mlt") == 0 || strcmp(mode, "mc") == 0;
 }
 
-void zxn_grid_index_image(const zxn_image_t *img, int bits, int *gidx)
+void zxn_grid_index_image(const rgb_t *img, int bits, int *gidx)
 {
-    size_t n = (size_t)img->w * (size_t)img->h;
+    size_t n = (size_t)img->x * (size_t)img->y;
     for (size_t i = 0; i < n; i++)
-        gidx[i] = zxn_grid_index(img->px[i], bits);
+        gidx[i] = zxn_grid_index(img->dat[0][i], bits);
 }

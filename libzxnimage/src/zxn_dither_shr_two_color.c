@@ -6,16 +6,16 @@
 #include <stdlib.h>
 #include <string.h>
 
-int zxn_dither_shr_two_color(const zxn_image_t *img, zxn_rgb_t c_paper,
-                             zxn_rgb_t c_ink, const zxn_dither_options_t *opt,
-                             uint8_t *linear_bitmap_out, zxn_image_t *preview_out)
+int zxn_dither_shr_two_color(const rgb_t *img, rgba_t c_paper,
+                             rgba_t c_ink, const zxn_dither_options_t *opt,
+                             uint8_t *linear_bitmap_out, rgb_t *preview_out)
 {
     int w = 512, h = 192;
-    if (!img || !img->px || !linear_bitmap_out || img->w != w || img->h != h)
+    if (!img || !img->dat || !linear_bitmap_out || img->x != w || img->y != h)
         return -1;
     size_t total = (size_t)w * (size_t)h;
-    zxn_rgb_t *ink = malloc(total * sizeof(*ink));
-    zxn_rgb_t *paper = malloc(total * sizeof(*paper));
+    rgba_t *ink = malloc(total * sizeof(*ink));
+    rgba_t *paper = malloc(total * sizeof(*paper));
     uint8_t *mask = malloc(total);
     if (!ink || !paper || !mask) {
         free(ink); free(paper); free(mask);

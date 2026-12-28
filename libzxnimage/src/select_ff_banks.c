@@ -4,10 +4,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-int select_ff_banks(const zxn_image_t *img, int mode_8x1, int bits,
+int select_ff_banks(const rgb_t *img, int mode_8x1, int bits,
                            zxn_metric_t metric, int dither, double beta,
                            int shortlist, int exhaustive, unsigned seed,
-                           zxn_rgb_t *ink_rgb, zxn_rgb_t *pap_rgb, double *cost_out)
+                           rgba_t *ink_rgb, rgba_t *pap_rgb, double *cost_out)
 {
     bank_hist_t bh;
     if (bank_hist_build(img, mode_8x1, bits, &bh) != 0)
@@ -15,7 +15,7 @@ int select_ff_banks(const zxn_image_t *img, int mode_8x1, int bits,
     int gsize = bh.gsize, ncell = bh.ncell, gp = bh.gp;
     int *present = bh.present;
     double *hp = bh.hp;
-    zxn_rgb_t grid[ZXN_MAX_GRID];
+    rgba_t grid[ZXN_MAX_GRID];
     zxn_make_grid(bits, grid);
     double *space_p = malloc((size_t)gp * 3 * sizeof(double));
     double *d = malloc((size_t)gp * (size_t)gp * sizeof(double));
@@ -33,7 +33,7 @@ int select_ff_banks(const zxn_image_t *img, int mode_8x1, int bits,
         for (int i = 0; i < gsize; i++) { pap_idx[npap++] = i; ink_idx[nink++] = i; }
     } else {
         for (int i = 0; i < gsize; i++) {
-            uint8_t bl = grid[i].b;
+            uint8_t bl = grid[i].p[B];
             if (bl == 0 || bl == 109 || bl == 182 || bl == 255)
                 pap_idx[npap++] = i;
         }

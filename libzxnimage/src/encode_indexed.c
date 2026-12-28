@@ -2,21 +2,21 @@
 #include <stdlib.h>
 #include <string.h>
 
-int encode_indexed(const zxn_image_t *img, const conv_cfg_t *cfg,
+int encode_indexed(const rgb_t *img, const conv_cfg_t *cfg,
                           const ext_pal_t *ext, const char *canon,
                           int use_new, const zxn_dither_options_t *dopt,
                           uint8_t **out, size_t *out_len,
-                          zxn_rgb_t *pal_out, int *pal_n) {
-    int w = img->w, h = img->h;
+                          rgba_t *pal_out, int *pal_n) {
+    int w = img->x, h = img->y;
     int nibble = (cfg->fmt == FMT_RAD) ||
                  (cfg->fmt == FMT_SL2 && cfg->sl2_res == 2);
     int psize = nibble ? 16 : 256;
-    zxn_rgb_t pal[ZXN_MAX_PALETTE_COLORS];
+    rgba_t pal[ZXN_MAX_PALETTE_COLORS];
     if (choose_indexed_palette(img, cfg, psize, ext, pal) != 0)
         return -1;
 
-    zxn_image_t preview = {0, 0, NULL};
-    zxn_image_t *pv = cfg->preview_path ? &preview : NULL;
+    rgb_t preview = {0};
+    rgb_t *pv = cfg->preview_path ? &preview : NULL;
     int rc = 0;
     uint8_t *payload = NULL;
     size_t payload_len = 0;
@@ -133,7 +133,7 @@ int encode_indexed(const zxn_image_t *img, const conv_cfg_t *cfg,
     free(payload);
     *out = buf;
     *out_len = pos;
-    memcpy(pal_out, pal, sizeof(zxn_rgb_t) * (size_t)enc_n);
+    memcpy(pal_out, pal, sizeof(rgba_t) * (size_t)enc_n);
     *pal_n = enc_n;
     return 0;
 }

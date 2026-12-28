@@ -4,10 +4,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-int select_ulanext_banks_full(const zxn_image_t *img, int mode_8x1, uint8_t mask,
+int select_ulanext_banks_full(const rgb_t *img, int mode_8x1, uint8_t mask,
                                      int bits, zxn_metric_t metric, int dither, double beta,
-                                     int iters, unsigned seed, zxn_rgb_t *ink_rgb,
-                                     zxn_rgb_t *pap_rgb, double *cost_out)
+                                     int iters, unsigned seed, rgba_t *ink_rgb,
+                                     rgba_t *pap_rgb, double *cost_out)
 {
     int n_ink, n_pap;
     zxn_ulanext_tier(mask, &n_ink, &n_pap);
@@ -17,7 +17,7 @@ int select_ulanext_banks_full(const zxn_image_t *img, int mode_8x1, uint8_t mask
     int ncell = bh.ncell, gp = bh.gp;
     int *present = bh.present;
     double *hp = bh.hp;
-    zxn_rgb_t grid[ZXN_MAX_GRID];
+    rgba_t grid[ZXN_MAX_GRID];
     zxn_make_grid(bits, grid);
 
     double *space = malloc((size_t)gp * 3 * sizeof(double));
@@ -48,7 +48,7 @@ int select_ulanext_banks_full(const zxn_image_t *img, int mode_8x1, uint8_t mask
     if (mask == 0xFF && bits == 9) {
         int any = 0;
         for (int p = 0; p < gp; p++) {
-            uint8_t b = grid[present[p]].b;
+            uint8_t b = grid[present[p]].p[B];
             int ok = (b == 0 || b == 109 || b == 182 || b == 255);
             allowed_pap[p] = (unsigned char)ok;
             if (ok) any = 1;

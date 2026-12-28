@@ -4,18 +4,18 @@
 #include <stdlib.h>
 #include <string.h>
 
-int zxn_choose_banks_impl(const zxn_image_t *img, const zxn_palette_options_t *opt,
+int zxn_choose_banks_impl(const rgb_t *img, const zxn_palette_options_t *opt,
                           const char *method, zxn_palette_result_t *out)
 {
     int n_ink, n_pap;
-    if (img->w != 256 || img->h != 192)
+    if (img->x != 256 || img->y != 192)
         return -1;
     uint8_t mask = (uint8_t)opt->ulanext_mask;
     zxn_ulanext_tier(mask, &n_ink, &n_pap);
     int mode_8x1 = zxn_mode_8x1(opt->mode);
     const char *d = zxn_dither_canonical(opt->dither);
     int dither = strcmp(d, "none") != 0;
-    zxn_rgb_t ink[ZXN_MAX_ULA_ENTRIES], pap[128];
+    rgba_t ink[ZXN_MAX_ULA_ENTRIES], pap[128];
     memset(ink, 0, sizeof(ink));
     memset(pap, 0, sizeof(pap));
     double cost = 0.0;
@@ -23,7 +23,7 @@ int zxn_choose_banks_impl(const zxn_image_t *img, const zxn_palette_options_t *o
     int rc = 0;
 
     if (strcmp(method, "legacy") == 0) {
-        zxn_image_t helper;
+        rgb_t helper;
         int ncell = mode_8x1 ? 192 * 32 : 24 * 32;
         zxn_pair_t *pairs = malloc((size_t)ncell * sizeof(*pairs));
         if (!pairs) return -1;
@@ -62,10 +62,14 @@ int zxn_choose_banks_impl(const zxn_image_t *img, const zxn_palette_options_t *o
     if (rc != 0)
         return rc;
 
-    out->ink_n = n_ink;
-    out->paper_n = n_pap;
-    memcpy(out->ink_bank, ink, sizeof(zxn_rgb_t) * (size_t)n_ink);
-    memcpy(out->paper_bank, pap, sizeof(zxn_rgb_t) * (size_t)n_pap);
+    out->ink_bank = new_pal(n_ink);
+    out->paper_bank = new_pal(n_pap);
+    if (!out->ink_bank.dat || !out->paper_bank.dat) {
+        zxn_palette_result_free(out);
+        return -1;
+    }
+    memcpy(out->ink_bank.dat, ink, sizeof(rgba_t) * (size_t)n_ink);
+    memcpy(out->paper_bank.dat, pap, sizeof(rgba_t) * (size_t)n_pap);
     if (has_cost) {
         out->cost = cost;
         out->has_cost = 1;
@@ -73,15 +77,16 @@ int zxn_choose_banks_impl(const zxn_image_t *img, const zxn_palette_options_t *o
     if (opt->assign) {
         int rows = mode_8x1 ? 192 : 24;
         out->attributes = malloc((size_t)rows * 32);
-        if (!out->attributes)
+        if (!out->attributes) {
+            zxn_palette_result_free(out);
             return -1;
+        }
         out->attr_rows = rows;
         out->attr_cols = 32;
         if (assign_attributes_impl(img, mode_8x1, mask, ink, n_ink, pap, n_pap,
                                    opt->bits, opt->metric, opt->beta, dither,
                                    out->attributes) != 0) {
-            free(out->attributes);
-            out->attributes = NULL;
+            zxn_palette_result_free(out);
             return -1;
         }
     }

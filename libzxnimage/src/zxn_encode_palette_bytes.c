@@ -1,7 +1,7 @@
 #include "zxn_internal.h"
 #include <string.h>
 
-int zxn_encode_palette_bytes(const zxn_rgb_t *pal, int n, int bits,
+int zxn_encode_palette_bytes(const rgba_t *pal, int n, int bits,
                              uint8_t *out, size_t *out_len)
 {
     if (!pal || !out || (bits != 8 && bits != 9) || n < 1 || n > ZXN_MAX_PALETTE_COLORS)

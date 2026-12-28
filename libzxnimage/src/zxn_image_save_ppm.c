@@ -7,26 +7,26 @@
 #include <stdlib.h>
 #include <string.h>
 
-int zxn_image_save_ppm(const char *path, const zxn_image_t *img)
+int zxn_image_save_ppm(const char *path, const rgb_t *img)
 {
     FILE *fp;
     size_t total;
-    if (!path || !img || !img->px || img->w <= 0 || img->h <= 0)
+    if (!path || !img || !img->dat || img->x <= 0 || img->y <= 0)
         return -1;
-    total = (size_t)img->w * (size_t)img->h;
-    if ((size_t)img->w != total / (size_t)img->h)
+    total = (size_t)img->x * (size_t)img->y;
+    if ((size_t)img->x != total / (size_t)img->y)
         return -1;
     fp = fopen(path, "wb");
     if (!fp)
         return -1;
-    if (fprintf(fp, "P6\n%d %d\n255\n", img->w, img->h) < 0) {
+    if (fprintf(fp, "P6\n%d %d\n255\n", img->x, img->y) < 0) {
         fclose(fp);
         return -1;
     }
     for (size_t i = 0; i < total; i++) {
-        if (fputc(img->px[i].r, fp) == EOF ||
-            fputc(img->px[i].g, fp) == EOF ||
-            fputc(img->px[i].b, fp) == EOF) {
+        if (fputc(img->dat[0][i].p[R], fp) == EOF ||
+            fputc(img->dat[0][i].p[G], fp) == EOF ||
+            fputc(img->dat[0][i].p[B], fp) == EOF) {
             fclose(fp);
             return -1;
         }

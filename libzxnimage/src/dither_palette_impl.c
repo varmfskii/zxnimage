@@ -6,30 +6,30 @@
 #include <stdlib.h>
 #include <string.h>
 
-int dither_palette_impl(const zxn_image_t *img, const zxn_rgb_t *pal, int n,
+int dither_palette_impl(const rgb_t *img, const rgba_t *pal, int n,
                                const zxn_dither_options_t *opt,
-                               uint8_t *indices_out, zxn_image_t *preview_out)
+                               uint8_t *indices_out, rgb_t *preview_out)
 {
     int w, h;
     int u = 0;
-    zxn_rgb_t uniq_rgb[256];
+    rgba_t uniq_rgb[256];
     double uniq_space[256 * 3];
     int first_idx[256];
     double *src_space = NULL;
     double *thr = NULL;
     unsigned char *tokens = NULL;
-    zxn_rgb_t *preview = NULL;
-    if (!img || !img->px || !pal || n <= 0 || n > 256 || !indices_out || !validate_options(opt))
+    rgba_t *preview = NULL;
+    if (!img || !img->dat || !pal || n <= 0 || n > 256 || !indices_out || !validate_options(opt))
         return -1;
-    w = img->w;
-    h = img->h;
+    w = img->x;
+    h = img->y;
     if (w <= 0 || h <= 0 || (size_t)w > SIZE_MAX / (size_t)h)
         return -1;
     /* dedupe palette keeping first original index */
     for (int i = 0; i < n; i++) {
         int dup = -1;
         for (int k = 0; k < u; k++)
-            if (uniq_rgb[k].r == pal[i].r && uniq_rgb[k].g == pal[i].g && uniq_rgb[k].b == pal[i].b) {
+            if (uniq_rgb[k].p[R] == pal[i].p[R] && uniq_rgb[k].p[G] == pal[i].p[G] && uniq_rgb[k].p[B] == pal[i].p[B]) {
                 dup = k; break;
             }
         if (dup < 0) {
@@ -40,14 +40,14 @@ int dither_palette_impl(const zxn_image_t *img, const zxn_rgb_t *pal, int n,
     }
     if (preview_out) {
         *preview_out = zxn_image_alloc(w, h);
-        if (!preview_out->px) return -1;
-        preview = preview_out->px;
+        if (!preview_out->dat) return -1;
+        preview = preview_out->dat[0];
     }
     size_t total = (size_t)w * (size_t)h;
     src_space = malloc(total * 3 * sizeof(*src_space));
     if (!src_space) goto fail;
     for (size_t i = 0; i < total; i++)
-        rgb_to_mix(img->px[i], opt->linear, src_space + i * 3);
+        rgb_to_mix(img->dat[0][i], opt->linear, src_space + i * 3);
     for (int i = 0; i < u; i++)
         rgb_to_mix(uniq_rgb[i], opt->linear, uniq_space + (size_t)i * 3);
 

@@ -22,7 +22,7 @@ int median_cut_buckets(mitem_t *items, int n_items, int target, mbox_t *boxes)
                 continue;
             uint8_t minv[3] = {255, 255, 255}, maxv[3] = {0, 0, 0};
             for (int k = s; k < e; k++) {
-                uint8_t vals[3] = {items[k].rgb.r, items[k].rgb.g, items[k].rgb.b};
+                uint8_t vals[3] = {items[k].rgb.p[R], items[k].rgb.p[G], items[k].rgb.p[B]};
                 for (int c = 0; c < 3; c++) {
                     if (vals[c] < minv[c]) minv[c] = vals[c];
                     if (vals[c] > maxv[c]) maxv[c] = vals[c];
@@ -49,7 +49,7 @@ int median_cut_buckets(mitem_t *items, int n_items, int target, mbox_t *boxes)
         int s = box.start, e = box.end;
         uint8_t minv[3] = {255, 255, 255}, maxv[3] = {0, 0, 0};
         for (int k = s; k < e; k++) {
-            uint8_t vals[3] = {items[k].rgb.r, items[k].rgb.g, items[k].rgb.b};
+            uint8_t vals[3] = {items[k].rgb.p[R], items[k].rgb.p[G], items[k].rgb.p[B]};
             for (int c = 0; c < 3; c++) {
                 if (vals[c] < minv[c]) minv[c] = vals[c];
                 if (vals[c] > maxv[c]) maxv[c] = vals[c];

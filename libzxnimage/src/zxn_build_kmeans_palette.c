@@ -5,11 +5,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-int zxn_build_kmeans_palette(const zxn_image_t *img, int size, int bits,
+int zxn_build_kmeans_palette(const rgb_t *img, int size, int bits,
                              zxn_metric_t metric, double weight_power,
-                             unsigned seed, zxn_rgb_t *out, int *out_n)
+                             unsigned seed, rgba_t *out, int *out_n)
 {
-    zxn_rgb_t grid[ZXN_MAX_GRID];
+    rgba_t grid[ZXN_MAX_GRID];
     double w[ZXN_MAX_GRID];
     int present[ZXN_MAX_GRID], P = 0;
     double *d = NULL;

@@ -4,15 +4,15 @@
 #include <stdlib.h>
 #include <string.h>
 
-double zxn_point_segment_sq_dist(zxn_rgb_t p, zxn_rgb_t a, zxn_rgb_t b)
+double zxn_point_segment_sq_dist(rgba_t p, rgba_t a, rgba_t b)
 {
-    double abx = (double)b.r - a.r;
-    double aby = (double)b.g - a.g;
-    double abz = (double)b.b - a.b;
+    double abx = (double)b.p[R] - a.p[R];
+    double aby = (double)b.p[G] - a.p[G];
+    double abz = (double)b.p[B] - a.p[B];
     double ab_len_sq = abx * abx + aby * aby + abz * abz;
-    double apx = (double)p.r - a.r;
-    double apy = (double)p.g - a.g;
-    double apz = (double)p.b - a.b;
+    double apx = (double)p.p[R] - a.p[R];
+    double apy = (double)p.p[G] - a.p[G];
+    double apz = (double)p.p[B] - a.p[B];
     if (ab_len_sq == 0.0)
         return apx * apx + apy * apy + apz * apz;
     double t = (apx * abx + apy * aby + apz * abz) / ab_len_sq;

@@ -4,9 +4,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-int assign_attributes_impl(const zxn_image_t *img, int mode_8x1, uint8_t mask,
-                                  const zxn_rgb_t *ink_bank, int n_ink,
-                                  const zxn_rgb_t *paper_bank, int n_pap,
+int assign_attributes_impl(const rgb_t *img, int mode_8x1, uint8_t mask,
+                                  const rgba_t *ink_bank, int n_ink,
+                                  const rgba_t *paper_bank, int n_pap,
                                   int bits, zxn_metric_t metric, double beta, int dither,
                                   uint8_t *attrs_out)
 {
@@ -16,7 +16,7 @@ int assign_attributes_impl(const zxn_image_t *img, int mode_8x1, uint8_t mask,
     int gp = bh.gp, ncell = bh.ncell;
     int *present = bh.present;
     double *hp = bh.hp;
-    zxn_rgb_t grid[ZXN_MAX_GRID];
+    rgba_t grid[ZXN_MAX_GRID];
     zxn_make_grid(bits, grid);
     double *sp = malloc((size_t)gp * 3 * sizeof(double));
     double *ink_sp = malloc((size_t)n_ink * 3 * sizeof(double));

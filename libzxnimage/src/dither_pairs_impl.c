@@ -6,19 +6,19 @@
 #include <stdlib.h>
 #include <string.h>
 
-int dither_pairs_impl(const zxn_image_t *img, const zxn_rgb_t *ink_rgb,
-                             const zxn_rgb_t *paper_rgb, const zxn_dither_options_t *opt,
-                             uint8_t *mask_out, zxn_image_t *preview_out)
+int dither_pairs_impl(const rgb_t *img, const rgba_t *ink_rgb,
+                             const rgba_t *paper_rgb, const zxn_dither_options_t *opt,
+                             uint8_t *mask_out, rgb_t *preview_out)
 {
     int w, h;
     size_t total;
     double *src_space = NULL, *ci_space = NULL, *cp_space = NULL;
     unsigned char *tok = NULL;
-    zxn_rgb_t *preview = NULL;
-    if (!img || !img->px || !ink_rgb || !paper_rgb || !mask_out || !validate_options(opt))
+    rgba_t *preview = NULL;
+    if (!img || !img->dat || !ink_rgb || !paper_rgb || !mask_out || !validate_options(opt))
         return -1;
-    w = img->w;
-    h = img->h;
+    w = img->x;
+    h = img->y;
     if (w <= 0 || h <= 0 || (size_t)w > SIZE_MAX / (size_t)h)
         return -1;
     total = (size_t)w * (size_t)h;
@@ -27,14 +27,14 @@ int dither_pairs_impl(const zxn_image_t *img, const zxn_rgb_t *ink_rgb,
     cp_space = malloc(total * 3 * sizeof(double));
     if (!src_space || !ci_space || !cp_space) goto fail;
     for (size_t i = 0; i < total; i++) {
-        rgb_to_mix(img->px[i], opt->linear, src_space + i * 3);
+        rgb_to_mix(img->dat[0][i], opt->linear, src_space + i * 3);
         rgb_to_mix(ink_rgb[i], opt->linear, ci_space + i * 3);
         rgb_to_mix(paper_rgb[i], opt->linear, cp_space + i * 3);
     }
     if (preview_out) {
         *preview_out = zxn_image_alloc(w, h);
-        if (!preview_out->px) goto fail;
-        preview = preview_out->px;
+        if (!preview_out->dat) goto fail;
+        preview = preview_out->dat[0];
     }
     int family = algo_family(opt->algorithm);
     if (family == 0 || family == 1) {

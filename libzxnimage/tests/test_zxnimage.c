@@ -15,51 +15,52 @@ static int checks = 0;
     } \
 } while (0)
 
-static int rgb_eq(zxn_rgb_t a, zxn_rgb_t b)
+static int rgb_eq(rgba_t a, rgba_t b)
 {
-    return a.r == b.r && a.g == b.g && a.b == b.b;
+    return a.p[R] == b.p[R] && a.p[G] == b.p[G] && a.p[B] == b.p[B];
 }
 
-static int valid_grid_color(zxn_rgb_t c, int bits)
+static int valid_grid_color(rgba_t c, int bits)
 {
-    zxn_rgb_t q = bits == 9 ? zxn_quantize_9bit(c) : zxn_quantize_8bit(c);
+    rgba_t q = bits == 9 ? zxn_quantize_9bit(c) : zxn_quantize_8bit(c);
     if (bits == 9)
         return rgb_eq(c, q);
     /* for 8-bit, blue must be one of the 8-bit levels */
-    return c.r == q.r && c.g == q.g &&
-           (c.b == 0 || c.b == 73 || c.b == 182 || c.b == 255);
+    return c.p[R] == q.p[R] && c.p[G] == q.p[G] &&
+           (c.p[B] == 0 || c.p[B] == 73 || c.p[B] == 182 || c.p[B] == 255);
 }
 
-static zxn_image_t make_flat(int w, int h, int v)
+static rgb_t make_flat(int w, int h, int v)
 {
-    zxn_image_t img = zxn_image_alloc(w, h);
+    rgb_t img = zxn_image_alloc(w, h);
     for (int i = 0; i < w * h; i++)
-        img.px[i] = (zxn_rgb_t){(uint8_t)v, (uint8_t)v, (uint8_t)v};
+        img.dat[0][i] = (rgba_t){.p = {(uint8_t)v, (uint8_t)v, (uint8_t)v, 255}};
     return img;
 }
 
-static zxn_image_t make_picture(int w, int h, int seed)
+static rgb_t make_picture(int w, int h, int seed)
 {
-    zxn_image_t img = zxn_image_alloc(w, h);
+    rgb_t img = zxn_image_alloc(w, h);
     unsigned s = (unsigned)seed * 2654435761u + 1u;
     for (int y = 0; y < h; y++) {
         for (int x = 0; x < w; x++) {
             double fx = (double)x / (double)w;
             double fy = (double)y / (double)h;
             double fz = (sin((double)x / 20.0 + (double)y / 30.0) + 1.0) / 2.0;
-            zxn_rgb_t c;
-            c.r = (uint8_t)(fx * 255.0);
-            c.g = (uint8_t)(fy * 255.0);
-            c.b = (uint8_t)(fz * 255.0);
-            if (y >= 30 && y < 100 && x >= 20 && x < 110) c = (zxn_rgb_t){230, 51, 38};
-            if (y >= 60 && y < 150 && x >= 150 && x < 230) c = (zxn_rgb_t){26, 115, 217};
+            rgba_t c;
+            c.p[R] = (uint8_t)(fx * 255.0);
+            c.p[G] = (uint8_t)(fy * 255.0);
+            c.p[B] = (uint8_t)(fz * 255.0);
+            c.p[A] = 255;
+            if (y >= 30 && y < 100 && x >= 20 && x < 110) c = (rgba_t){.p = {230, 51, 38, 255}};
+            if (y >= 60 && y < 150 && x >= 150 && x < 230) c = (rgba_t){.p = {26, 115, 217, 255}};
             s = s * 1664525u + 1013904223u;
             int n = (int)((s >> 24) & 0xFF) - 128;
             n /= 12;
-            c.r = (uint8_t)(c.r + n < 0 ? 0 : (c.r + n > 255 ? 255 : c.r + n));
-            c.g = (uint8_t)(c.g + n < 0 ? 0 : (c.g + n > 255 ? 255 : c.g + n));
-            c.b = (uint8_t)(c.b + n < 0 ? 0 : (c.b + n > 255 ? 255 : c.b + n));
-            img.px[(size_t)y * (size_t)w + (size_t)x] = c;
+            c.p[R] = (uint8_t)(c.p[R] + n < 0 ? 0 : (c.p[R] + n > 255 ? 255 : c.p[R] + n));
+            c.p[G] = (uint8_t)(c.p[G] + n < 0 ? 0 : (c.p[G] + n > 255 ? 255 : c.p[G] + n));
+            c.p[B] = (uint8_t)(c.p[B] + n < 0 ? 0 : (c.p[B] + n > 255 ? 255 : c.p[B] + n));
+            img.dat[0][(size_t)y * (size_t)w + (size_t)x] = c;
         }
     }
     return img;
@@ -67,21 +68,21 @@ static zxn_image_t make_picture(int w, int h, int seed)
 
 static void test_color_and_names(void)
 {
-    zxn_rgb_t c;
-    c = zxn_quantize_9bit((zxn_rgb_t){128, 128, 128});
-    CHECK(c.r == 146 && c.g == 146 && c.b == 146, "quantize 9-bit");
-    c = zxn_quantize_8bit((zxn_rgb_t){255, 255, 255});
-    CHECK(c.r == 255 && c.g == 255 && c.b == 255, "quantize 8-bit white");
-    CHECK(zxn_rgb_to_8bit_byte((zxn_rgb_t){255, 0, 0}) == 0xE0, "8-bit red byte");
-    CHECK(zxn_rgb_to_8bit_byte((zxn_rgb_t){255, 255, 255}) == 0xFF, "8-bit white byte");
-    CHECK(zxn_rgb_to_ulaplus_byte((zxn_rgb_t){255, 0, 0}) == 0x1C, "ulaplus red byte");
+    rgba_t c;
+    c = zxn_quantize_9bit((rgba_t){.p = {128, 128, 128, 255}});
+    CHECK(c.p[R] == 146 && c.p[G] == 146 && c.p[B] == 146, "quantize 9-bit");
+    c = zxn_quantize_8bit((rgba_t){.p = {255, 255, 255, 255}});
+    CHECK(c.p[R] == 255 && c.p[G] == 255 && c.p[B] == 255, "quantize 8-bit white");
+    CHECK(zxn_rgb_to_8bit_byte((rgba_t){.p = {255, 0, 0, 255}}) == 0xE0, "8-bit red byte");
+    CHECK(zxn_rgb_to_8bit_byte((rgba_t){.p = {255, 255, 255, 255}}) == 0xFF, "8-bit white byte");
+    CHECK(zxn_rgb_to_ulaplus_byte((rgba_t){.p = {255, 0, 0, 255}}) == 0x1C, "ulaplus red byte");
     uint8_t b0, b1;
-    zxn_rgb_to_9bit_bytes((zxn_rgb_t){255, 0, 255}, &b0, &b1);
+    zxn_rgb_to_9bit_bytes((rgba_t){.p = {255, 0, 255, 255}}, &b0, &b1);
     c = zxn_9bit_bytes_to_rgb(b0, b1);
-    CHECK(c.r == 255 && c.g == 0 && c.b == 255, "9-bit bytes roundtrip");
+    CHECK(c.p[R] == 255 && c.p[G] == 0 && c.p[B] == 255, "9-bit bytes roundtrip");
     c = zxn_8bit_byte_to_rgb(0xFF);
-    CHECK(c.r == 255 && c.g == 255 && c.b == 255, "8-bit byte decode");
-    CHECK(zxn_luma((zxn_rgb_t){255, 255, 255}) > zxn_luma((zxn_rgb_t){0, 0, 0}), "luma order");
+    CHECK(c.p[R] == 255 && c.p[G] == 255 && c.p[B] == 255, "8-bit byte decode");
+    CHECK(zxn_luma((rgba_t){.p = {255, 255, 255, 255}}) > zxn_luma((rgba_t){.p = {0, 0, 0, 255}}), "luma order");
 
     uint8_t mask = 0;
     CHECK(zxn_resolve_ulanext_mask(1, -1, &mask) == 0 && mask == 0x01, "mask ink 1");
@@ -108,15 +109,15 @@ static void test_color_and_names(void)
     CHECK(zxn_dither_classify("none") == 0, "classify none");
     CHECK(zxn_dither_is_legacy("atkinson") && !zxn_dither_is_legacy("jarvis"), "legacy check");
 
-    zxn_rgb_t pal16[16];
-    zxn_classic_16_palette(pal16, (zxn_rgb_t){42, 42, 42});
-    CHECK(pal16[2].r == 215 && pal16[10].r == 255 && pal16[8].g == 42, "classic 16 palette");
+    rgba_t pal16[16];
+    zxn_classic_16_palette(pal16, (rgba_t){.p = {42, 42, 42, 255}});
+    CHECK(pal16[2].p[R] == 215 && pal16[10].p[R] == 255 && pal16[8].p[G] == 42, "classic 16 palette");
 }
 
 static void test_palette_builders(void)
 {
-    zxn_image_t img = make_picture(256, 192, 3);
-    zxn_rgb_t pal[ZXN_MAX_PALETTE_COLORS];
+    rgb_t img = make_picture(256, 192, 3);
+    rgba_t pal[ZXN_MAX_PALETTE_COLORS];
     int n = 0;
 
     CHECK(zxn_build_indexed_palette(&img, 16, pal, &n) == 0 && n == 16, "indexed 16");
@@ -172,32 +173,32 @@ static void test_palette_builders(void)
     zxn_palette_options_default(&opt);
     opt.size = 16; opt.method = ZXN_METHOD_AUTO; opt.dither = "bayer";
     CHECK(zxn_choose_palette(&img, &opt, &res) == 0, "choose kmeans");
-    CHECK(strcmp(res.method, "kmeans") == 0 && res.palette_n == 16, "kmeans result");
-    for (int i = 0; i < res.palette_n; i++) CHECK(valid_grid_color(res.palette[i], 9), "kmeans valid");
-    zxn_rgb_t first[16];
-    memcpy(first, res.palette, sizeof(first));
+    CHECK(strcmp(res.method, "kmeans") == 0 && res.palette.l == 16, "kmeans result");
+    for (int i = 0; i < res.palette.l; i++) CHECK(valid_grid_color(res.palette.dat[i], 9), "kmeans valid");
+    rgba_t first[16];
+    memcpy(first, res.palette.dat, sizeof(first));
     CHECK(zxn_choose_palette(&img, &opt, &res) == 0, "choose kmeans again");
-    CHECK(memcmp(first, res.palette, sizeof(first)) == 0, "kmeans deterministic");
+    CHECK(memcmp(first, res.palette.dat, sizeof(first)) == 0, "kmeans deterministic");
     zxn_palette_result_free(&res);
 
     opt.bits = 8; opt.size = 16;
-    CHECK(zxn_choose_palette(&img, &opt, &res) == 0 && res.palette_n == 16, "kmeans 8bit");
-    for (int i = 0; i < res.palette_n; i++) CHECK(valid_grid_color(res.palette[i], 8), "kmeans 8bit valid");
+    CHECK(zxn_choose_palette(&img, &opt, &res) == 0 && res.palette.l == 16, "kmeans 8bit");
+    for (int i = 0; i < res.palette.l; i++) CHECK(valid_grid_color(res.palette.dat[i], 8), "kmeans 8bit valid");
     zxn_palette_result_free(&res);
 
     opt.method = ZXN_METHOD_CUBE; opt.dither = "atkinson"; opt.seed = 1;
-    CHECK(zxn_choose_palette(&img, &opt, &res) == 0 && res.palette_n == 16, "cube 16");
-    for (int i = 0; i < res.palette_n; i++) CHECK(valid_grid_color(res.palette[i], 8), "cube valid");
+    CHECK(zxn_choose_palette(&img, &opt, &res) == 0 && res.palette.l == 16, "cube 16");
+    for (int i = 0; i < res.palette.l; i++) CHECK(valid_grid_color(res.palette.dat[i], 8), "cube valid");
     zxn_palette_result_free(&res);
 
     opt.method = ZXN_METHOD_AUTO; opt.bits = 8; opt.size = 256; opt.dither = "bayer";
     CHECK(zxn_choose_palette(&img, &opt, &res) == 0, "grid choose");
-    CHECK(strcmp(res.method, "grid") == 0 && res.palette_n == 256, "grid result");
-    CHECK(valid_grid_color(res.palette[0], 8) && valid_grid_color(res.palette[255], 8), "grid valid");
+    CHECK(strcmp(res.method, "grid") == 0 && res.palette.l == 256, "grid result");
+    CHECK(valid_grid_color(res.palette.dat[0], 8) && valid_grid_color(res.palette.dat[255], 8), "grid valid");
     int uniq = 0;
     for (int i = 0; i < 256; i++) {
         int dup = 0;
-        for (int j = 0; j < i; j++) if (rgb_eq(res.palette[i], res.palette[j])) dup = 1;
+        for (int j = 0; j < i; j++) if (rgb_eq(res.palette.dat[i], res.palette.dat[j])) dup = 1;
         if (!dup) uniq++;
     }
     CHECK(uniq == 256, "grid has 256 unique");
@@ -208,7 +209,7 @@ static void test_palette_builders(void)
 
 static void test_palette_legacy_and_flat(void)
 {
-    zxn_image_t img = make_picture(256, 192, 3);
+    rgb_t img = make_picture(256, 192, 3);
     zxn_palette_options_t opt;
     zxn_palette_options_default(&opt);
     opt.method = ZXN_METHOD_LEGACY;
@@ -216,20 +217,20 @@ static void test_palette_legacy_and_flat(void)
     opt.size = 16;
     zxn_palette_result_t res;
     CHECK(zxn_choose_palette(&img, &opt, &res) == 0, "legacy none choose");
-    CHECK(strcmp(res.method, "legacy") == 0 && res.palette_n == 16, "legacy method result");
-    for (int i = 0; i < 16; i++) CHECK(valid_grid_color(res.palette[i], 9), "legacy 9bit valid");
+    CHECK(strcmp(res.method, "legacy") == 0 && res.palette.l == 16, "legacy method result");
+    for (int i = 0; i < 16; i++) CHECK(valid_grid_color(res.palette.dat[i], 9), "legacy 9bit valid");
     zxn_palette_result_free(&res);
     opt.dither = "bayer"; opt.bits = 8;
-    CHECK(zxn_choose_palette(&img, &opt, &res) == 0 && res.palette_n == 16, "legacy bayer 8bit");
-    for (int i = 0; i < 16; i++) CHECK(valid_grid_color(res.palette[i], 8), "legacy 8bit valid");
+    CHECK(zxn_choose_palette(&img, &opt, &res) == 0 && res.palette.l == 16, "legacy bayer 8bit");
+    for (int i = 0; i < 16; i++) CHECK(valid_grid_color(res.palette.dat[i], 8), "legacy 8bit valid");
     zxn_palette_result_free(&res);
 
-    zxn_image_t flat = make_flat(64, 64, 200);
+    rgb_t flat = make_flat(64, 64, 200);
     zxn_palette_options_default(&opt);
     opt.method = ZXN_METHOD_KMEANS;
     opt.size = 16;
     CHECK(zxn_choose_palette(&flat, &opt, &res) == 0, "flat kmeans");
-    CHECK(res.palette_n == 16 && res.note[0] != '\0', "flat palette padded with note");
+    CHECK(res.palette.l == 16 && res.note[0] != '\0', "flat palette padded with note");
     zxn_palette_result_free(&res);
     zxn_image_free(&flat);
     zxn_image_free(&img);
@@ -237,37 +238,37 @@ static void test_palette_legacy_and_flat(void)
 
 static void test_banks(void)
 {
-    zxn_image_t img = make_picture(256, 192, 7);
+    rgb_t img = make_picture(256, 192, 7);
     zxn_palette_options_t opt;
     zxn_palette_options_default(&opt);
     opt.ulanext_mask = 0x0F;
     zxn_palette_result_t res;
     CHECK(zxn_choose_palette(&img, &opt, &res) == 0, "banks 0F pair");
     CHECK(strcmp(res.method, "pair") == 0, "pair method");
-    CHECK(res.ink_n == 16 && res.paper_n == 16, "banks sizes");
+    CHECK(res.ink_bank.l == 16 && res.paper_bank.l == 16, "banks sizes");
     CHECK(res.attributes != NULL && res.attr_rows == 24 && res.attr_cols == 32, "bank attrs shape");
-    for (int i = 0; i < res.ink_n; i++) CHECK(valid_grid_color(res.ink_bank[i], 9), "ink valid");
-    for (int i = 0; i < res.paper_n; i++) CHECK(valid_grid_color(res.paper_bank[i], 9), "paper valid");
+    for (int i = 0; i < res.ink_bank.l; i++) CHECK(valid_grid_color(res.ink_bank.dat[i], 9), "ink valid");
+    for (int i = 0; i < res.paper_bank.l; i++) CHECK(valid_grid_color(res.paper_bank.dat[i], 9), "paper valid");
     for (int i = 0; i < 24 * 32; i++) {
         uint8_t a = res.attributes[i];
         if ((a & 0x0F) >= 16 || (a >> 4) >= 16) { CHECK(0, "bank attr range"); break; }
     }
-    zxn_rgb_t ink0[16], pap0[16];
+    rgba_t ink0[16], pap0[16];
     uint8_t attr0[24 * 32];
-    memcpy(ink0, res.ink_bank, sizeof(ink0));
-    memcpy(pap0, res.paper_bank, sizeof(pap0));
+    memcpy(ink0, res.ink_bank.dat, sizeof(ink0));
+    memcpy(pap0, res.paper_bank.dat, sizeof(pap0));
     memcpy(attr0, res.attributes, sizeof(attr0));
     zxn_palette_result_free(&res);
     CHECK(zxn_choose_palette(&img, &opt, &res) == 0, "banks pair again");
-    CHECK(memcmp(ink0, res.ink_bank, sizeof(ink0)) == 0 &&
-          memcmp(pap0, res.paper_bank, sizeof(pap0)) == 0 &&
+    CHECK(memcmp(ink0, res.ink_bank.dat, sizeof(ink0)) == 0 &&
+          memcmp(pap0, res.paper_bank.dat, sizeof(pap0)) == 0 &&
           memcmp(attr0, res.attributes, sizeof(attr0)) == 0, "banks pair deterministic");
     zxn_palette_result_free(&res);
 
     opt.mode = "mlt";
     opt.assign = 0;
     CHECK(zxn_choose_palette(&img, &opt, &res) == 0, "banks mlt no assign");
-    CHECK(res.attributes == NULL && res.attr_rows == 0 && res.ink_n == 16 && res.paper_n == 16,
+    CHECK(res.attributes == NULL && res.attr_rows == 0 && res.ink_bank.l == 16 && res.paper_bank.l == 16,
           "bank no assign");
     zxn_palette_result_free(&res);
 
@@ -277,9 +278,9 @@ static void test_banks(void)
     opt.method = ZXN_METHOD_LEGACY;
     opt.assign = 0;
     CHECK(zxn_choose_palette(&img, &opt, &res) == 0, "legacy banks 07");
-    CHECK(strcmp(res.method, "legacy") == 0 && res.ink_n == 8 && res.paper_n == 32, "legacy bank sizes");
-    for (int i = 0; i < res.ink_n; i++) CHECK(valid_grid_color(res.ink_bank[i], 9), "legacy ink valid");
-    for (int i = 0; i < res.paper_n; i++) CHECK(valid_grid_color(res.paper_bank[i], 9), "legacy paper valid");
+    CHECK(strcmp(res.method, "legacy") == 0 && res.ink_bank.l == 8 && res.paper_bank.l == 32, "legacy bank sizes");
+    for (int i = 0; i < res.ink_bank.l; i++) CHECK(valid_grid_color(res.ink_bank.dat[i], 9), "legacy ink valid");
+    for (int i = 0; i < res.paper_bank.l; i++) CHECK(valid_grid_color(res.paper_bank.dat[i], 9), "legacy paper valid");
     zxn_palette_result_free(&res);
 
     /* FF tier, shortlist for speed */
@@ -290,12 +291,12 @@ static void test_banks(void)
     opt.paper_shortlist = 6;
     opt.assign = 0;
     CHECK(zxn_choose_palette(&img, &opt, &res) == 0, "FF bits8 paper shortlist");
-    CHECK(strcmp(res.method, "paper") == 0 && res.ink_n == 256 && res.paper_n == 1, "FF sizes");
-    CHECK(valid_grid_color(res.paper_bank[0], 8), "FF paper 8bit valid");
+    CHECK(strcmp(res.method, "paper") == 0 && res.ink_bank.l == 256 && res.paper_bank.l == 1, "FF sizes");
+    CHECK(valid_grid_color(res.paper_bank.dat[0], 8), "FF paper 8bit valid");
     int u = 0;
     for (int i = 0; i < 256; i++) {
         int dup = 0;
-        for (int j = 0; j < i; j++) if (rgb_eq(res.ink_bank[i], res.ink_bank[j])) dup = 1;
+        for (int j = 0; j < i; j++) if (rgb_eq(res.ink_bank.dat[i], res.ink_bank.dat[j])) dup = 1;
         if (!dup) u++;
     }
     CHECK(u == 256, "FF 8bit inks cover grid");
@@ -304,18 +305,18 @@ static void test_banks(void)
     opt.bits = 9;
     opt.paper_shortlist = 4;
     CHECK(zxn_choose_palette(&img, &opt, &res) == 0, "FF bits9 paper shortlist");
-    CHECK(res.ink_n == 256 && res.paper_n == 1 && valid_grid_color(res.paper_bank[0], 8),
+    CHECK(res.ink_bank.l == 256 && res.paper_bank.l == 1 && valid_grid_color(res.paper_bank.dat[0], 8),
           "FF 9bit paper 8-bit valid");
-    for (int i = 0; i < 256; i++) CHECK(valid_grid_color(res.ink_bank[i], 9), "FF 9bit ink valid");
+    for (int i = 0; i < 256; i++) CHECK(valid_grid_color(res.ink_bank.dat[i], 9), "FF 9bit ink valid");
     zxn_palette_result_free(&res);
 
     /* flat image has fewer colours than bank slots (e.g. 2 vs 128) */
-    zxn_image_t flat = make_flat(256, 192, 90);
+    rgb_t flat = make_flat(256, 192, 90);
     zxn_palette_options_default(&opt);
     opt.ulanext_mask = 0x01;
     opt.method = ZXN_METHOD_PIXEL;
     CHECK(zxn_choose_palette(&flat, &opt, &res) == 0, "flat pixel banks 01");
-    CHECK(res.ink_n == 2 && res.paper_n == 128 && res.attributes != NULL, "flat bank sizes");
+    CHECK(res.ink_bank.l == 2 && res.paper_bank.l == 128 && res.attributes != NULL, "flat bank sizes");
     zxn_palette_result_free(&res);
     zxn_image_free(&flat);
 
@@ -325,7 +326,7 @@ static void test_banks(void)
     opt.method = ZXN_METHOD_INDEPENDENT;
     opt.assign = 0;
     CHECK(zxn_choose_palette(&img, &opt, &res) == 0, "independent banks");
-    CHECK(res.ink_n == 16 && res.paper_n == 16, "independent sizes");
+    CHECK(res.ink_bank.l == 16 && res.paper_bank.l == 16, "independent sizes");
     zxn_palette_result_free(&res);
 
     zxn_image_free(&img);
@@ -333,9 +334,9 @@ static void test_banks(void)
 
 static void test_attrs_and_shr(void)
 {
-    zxn_image_t img = make_picture(256, 192, 11);
+    rgb_t img = make_picture(256, 192, 11);
     zxn_attr_ctx_t ctx;
-    zxn_attr_ctx_init(&ctx);
+    CHECK(zxn_attr_ctx_init(&ctx) == 0, "attr ctx init");
     uint8_t attrs[192 * 32];
     CHECK(zxn_choose_attributes(&img, &ctx, 0, attrs) == 24, "classic attrs scr rows");
     for (int i = 0; i < 24 * 32; i++) {
@@ -357,34 +358,34 @@ static void test_attrs_and_shr(void)
     uctx.ulanext = 1;
     uctx.mask = 0x0F;
     uctx.ink_bank = res.ink_bank;
-    uctx.ink_n = res.ink_n;
     uctx.paper_bank = res.paper_bank;
-    uctx.paper_n = res.paper_n;
     for (int i = 0; i < res.attr_rows * res.attr_cols; i++) {
-        zxn_rgb_t ci, cp;
+        rgba_t ci, cp;
         zxn_decode_attribute_colors(res.attributes[i], &uctx, &ci, &cp);
-        if (!(rgb_eq(ci, res.ink_bank[res.attributes[i] & 0x0F]) ||
-              rgb_eq(cp, res.paper_bank[(res.attributes[i] >> 4) & 0x0F]))) {
+        if (!(rgb_eq(ci, res.ink_bank.dat[res.attributes[i] & 0x0F]) ||
+              rgb_eq(cp, res.paper_bank.dat[(res.attributes[i] >> 4) & 0x0F]))) {
             CHECK(0, "ulanext attr decodes into banks");
             break;
         }
     }
     zxn_palette_result_free(&res);
+    zxn_attr_ctx_free(&uctx);
 
     /* SHR two-colour choice */
-    zxn_image_t wide = make_picture(512, 192, 5);
-    zxn_rgb_t paper, ink;
+    rgb_t wide = make_picture(512, 192, 5);
+    rgba_t paper, ink;
     uint8_t hattr = zxn_choose_shr_two_colors(&wide, &ctx, &paper, &ink);
     CHECK((hattr & 7) != ((hattr >> 3) & 7), "shr attr ink differs from paper");
     CHECK(!rgb_eq(paper, ink), "shr colours differ");
+    zxn_attr_ctx_free(&ctx);
     zxn_image_free(&wide);
     zxn_image_free(&img);
 }
 
 static void test_dither_legacy_and_new(void)
 {
-    zxn_image_t img = make_picture(256, 192, 13);
-    zxn_rgb_t pal[16];
+    rgb_t img = make_picture(256, 192, 13);
+    rgba_t pal[16];
     zxn_palette_options_t opt;
     zxn_palette_options_default(&opt);
     opt.size = 16;
@@ -392,14 +393,14 @@ static void test_dither_legacy_and_new(void)
     opt.dither = "none";
     zxn_palette_result_t res;
     CHECK(zxn_choose_palette(&img, &opt, &res) == 0, "palette for dither");
-    memcpy(pal, res.palette, sizeof(pal));
+    memcpy(pal, res.palette.dat, sizeof(pal));
     zxn_palette_result_free(&res);
 
     uint8_t *idx = malloc(256 * 192);
-    zxn_image_t prev;
+    rgb_t prev;
     CHECK(zxn_legacy_dither_indexed(&img, pal, 16, "none", 128.0, idx, &prev) == 0, "legacy indexed none");
     for (int i = 0; i < 256 * 192; i++) {
-        if (idx[i] >= 16 || !rgb_eq(prev.px[i], pal[idx[i]])) { CHECK(0, "legacy indexed map"); break; }
+        if (idx[i] >= 16 || !rgb_eq(prev.dat[0][i], pal[idx[i]])) { CHECK(0, "legacy indexed map"); break; }
     }
     zxn_image_free(&prev);
     CHECK(zxn_legacy_dither_indexed(&img, pal, 16, "b", 128.0, idx, NULL) == 0, "legacy indexed bayer");
@@ -409,9 +410,9 @@ static void test_dither_legacy_and_new(void)
           "legacy negative clamp rejected");
     CHECK(zxn_legacy_dither_indexed(&img, pal, 16, "b", NAN, idx, NULL) != 0,
           "legacy NaN clamp rejected");
-    zxn_image_t badprev = {0, 0, NULL};
+    rgb_t badprev = {0};
     CHECK(zxn_legacy_dither_indexed(&img, pal, 16, "nope", 128.0, idx, &badprev) != 0 &&
-          badprev.px == NULL, "legacy bad mode keeps preview empty");
+          badprev.dat == NULL, "legacy bad mode keeps preview empty");
 
     uint8_t packed[256 / 2 * 192], nib[256 * 192];
     CHECK(zxn_legacy_dither_nibble(&img, pal, 16, "bayer", 128.0, packed, nib, &prev) == 0,
@@ -423,13 +424,13 @@ static void test_dither_legacy_and_new(void)
     zxn_image_free(&prev);
 
     zxn_attr_ctx_t ctx;
-    zxn_attr_ctx_init(&ctx);
+    CHECK(zxn_attr_ctx_init(&ctx) == 0, "attr ctx init");
     uint8_t attrs[192 * 32], scan[192 * 32], bgrid[24 * 32 * 8], bgrid2[24 * 32 * 8];
     CHECK(zxn_choose_attributes(&img, &ctx, 0, attrs) == 24, "choose attrs");
     CHECK(zxn_expand_attributes_to_scanlines(attrs, 24, 0, scan) == 0, "expand attrs");
     CHECK(zxn_legacy_dither_ordered_bayer(&img, scan, &ctx, 1, bgrid, &prev) == 0,
           "legacy ordered bayer");
-    CHECK(prev.w == 256 && prev.h == 192, "legacy ordered preview");
+    CHECK(prev.x == 256 && prev.y == 192, "legacy ordered preview");
     zxn_image_free(&prev);
     CHECK(zxn_legacy_dither_ordered_bayer(&img, scan, &ctx, 0, bgrid2, NULL) == 0,
           "legacy ordered none");
@@ -437,11 +438,11 @@ static void test_dither_legacy_and_new(void)
           "legacy error diffusion");
     zxn_image_free(&prev);
 
-    zxn_image_t wide = make_picture(512, 192, 17);
+    rgb_t wide = make_picture(512, 192, 17);
     uint8_t shr_bits[12288];
     CHECK(zxn_legacy_dither_shr(&wide, pal[0], pal[15], "bayer", 128.0, shr_bits, &prev) == 0,
           "legacy shr");
-    CHECK(prev.w == 512 && prev.h == 192, "legacy shr preview");
+    CHECK(prev.x == 512 && prev.y == 192, "legacy shr preview");
     zxn_image_free(&prev);
     zxn_image_free(&wide);
 
@@ -451,7 +452,7 @@ static void test_dither_legacy_and_new(void)
         "floyd-steinberg", "jarvis", "stucki", "burkes", "sierra", "sierra2",
         "sierra-lite", "atkinson", "riemersma"
     };
-    zxn_image_t small = make_picture(64, 48, 21);
+    rgb_t small = make_picture(64, 48, 21);
     zxn_dither_options_t dopt;
     uint8_t idx2[64 * 48];
     for (size_t a = 0; a < sizeof(algos) / sizeof(algos[0]); a++) {
@@ -513,10 +514,10 @@ static void test_dither_legacy_and_new(void)
     CHECK(ok, "blue noise permutation");
 
     /* tone tracking: flat mid-grey between black and white */
-    zxn_rgb_t bw[2] = {{0, 0, 0}, {255, 255, 255}};
+    rgba_t bw[2] = {{.p = {0, 0, 0, 255}}, {.p = {255, 255, 255, 255}}};
     const char *tone_algos[] = {"bayer8", "bluenoise", "floyd-steinberg", "atkinson", "riemersma", "noise"};
     for (size_t a = 0; a < sizeof(tone_algos) / sizeof(tone_algos[0]); a++) {
-        zxn_image_t g = make_flat(64, 64, 188);
+        rgb_t g = make_flat(64, 64, 188);
         CHECK(zxn_dither_options_init(&dopt, tone_algos[a]) == 0, "tone opts");
         CHECK(zxn_dither_palette(&g, bw, 2, &dopt, idx, NULL) == 0, "tone palette dither");
         double mean = 0.0;
@@ -526,8 +527,8 @@ static void test_dither_legacy_and_new(void)
         zxn_image_free(&g);
     }
     {
-        zxn_image_t g = make_flat(64, 64, 188);
-        zxn_rgb_t ink_arr[64 * 64], paper_arr[64 * 64];
+        rgb_t g = make_flat(64, 64, 188);
+        rgba_t ink_arr[64 * 64], paper_arr[64 * 64];
         for (int i = 0; i < 64 * 64; i++) { ink_arr[i] = bw[1]; paper_arr[i] = bw[0]; }
         zxn_dither_options_init(&dopt, "floyd-steinberg");
         uint8_t mask[64 * 64];
@@ -539,7 +540,7 @@ static void test_dither_legacy_and_new(void)
         zxn_image_free(&g);
     }
     {
-        zxn_image_t g = make_flat(64, 64, 128);
+        rgb_t g = make_flat(64, 64, 128);
         zxn_dither_options_init(&dopt, "bayer8");
         dopt.linear = 1;
         CHECK(zxn_dither_palette(&g, bw, 2, &dopt, idx, NULL) == 0, "linear bayer");
@@ -576,15 +577,16 @@ static void test_dither_legacy_and_new(void)
     wide = make_picture(512, 192, 23);
     uint8_t sbits[12288];
     CHECK(zxn_dither_shr_two_color(&wide, bw[0], bw[1], &dopt, sbits, &prev) == 0, "new adapter shr");
-    CHECK(prev.px[0].r == 0 || prev.px[0].r == 255, "shr preview two colours");
+    CHECK(prev.dat[0][0].p[R] == 0 || prev.dat[0][0].p[R] == 255, "shr preview two colours");
     zxn_image_free(&prev);
     zxn_image_free(&wide);
     CHECK(zxn_choose_attributes(&img, &ctx, 0, attrs) == 24, "attrs for cells");
     CHECK(zxn_expand_attributes_to_scanlines(attrs, 24, 0, scan) == 0, "expand for cells");
     CHECK(zxn_dither_attribute_cells(&img, scan, &ctx, &dopt, bgrid, &prev) == 0,
           "new adapter attribute cells");
-    CHECK(prev.w == 256 && prev.h == 192, "cells preview size");
+    CHECK(prev.x == 256 && prev.y == 192, "cells preview size");
     zxn_image_free(&prev);
+    zxn_attr_ctx_free(&ctx);
 
     free(idx);
     zxn_image_free(&small);
@@ -673,14 +675,14 @@ static void test_packing(void)
 
     uint8_t pal_bytes[600];
     size_t len = 0;
-    zxn_rgb_t pal9[3] = {{0, 0, 0}, {255, 0, 0}, {0, 255, 255}};
+    rgba_t pal9[3] = {{.p = {0, 0, 0, 255}}, {.p = {255, 0, 0, 255}}, {.p = {0, 255, 255, 255}}};
     CHECK(zxn_encode_palette_bytes(pal9, 3, 9, pal_bytes, &len) == 0 && len == 6, "palette 9bit encode");
     CHECK(pal_bytes[2] == 0xE0 && pal_bytes[3] == 0, "palette 9bit red bytes");
     CHECK(zxn_encode_palette_bytes(pal9, 3, 8, pal_bytes, &len) == 0 && len == 3, "palette 8bit encode");
     CHECK(zxn_encode_palette_bytes(pal9, 3, 7, pal_bytes, &len) != 0, "palette bad bits rejected");
 
-    zxn_rgb_t ink[16], pap[16];
-    for (int i = 0; i < 16; i++) { ink[i] = (zxn_rgb_t){(uint8_t)(i * 17), 0, 0}; pap[i] = (zxn_rgb_t){0, (uint8_t)(i * 17), 0}; }
+    rgba_t ink[16], pap[16];
+    for (int i = 0; i < 16; i++) { ink[i] = (rgba_t){.p = {(uint8_t)(i * 17), 0, 0, 255}}; pap[i] = (rgba_t){.p = {0, (uint8_t)(i * 17), 0, 255}}; }
     CHECK(zxn_build_ulanext_extension(0x0F, ink, 16, pap, 16, 9, pal_bytes, &len) == 0, "ulanext ext 0F");
     CHECK(len == 1 + 32 * 2, "ulanext ext 0F length");
     CHECK(pal_bytes[0] == 0x0F, "ulanext ext mask byte");
@@ -689,26 +691,26 @@ static void test_packing(void)
     CHECK(zxn_build_ulanext_extension(0x02, ink, 16, pap, 16, 9, pal_bytes, &len) != 0,
           "ulanext ext bad mask rejected");
 
-    zxn_rgb_t pal64[64];
-    for (int i = 0; i < 64; i++) pal64[i] = (zxn_rgb_t){(uint8_t)(i * 4), 0, 0};
+    rgba_t pal64[64];
+    for (int i = 0; i < 64; i++) pal64[i] = (rgba_t){.p = {(uint8_t)(i * 4), 0, 0, 255}};
     uint8_t up[64];
     CHECK(zxn_build_ulaplus_extension(pal64, up) == 0 && up[0] == 0, "ulaplus ext");
 }
 
 static void test_image_io(void)
 {
-    zxn_image_t img = make_picture(64, 48, 31);
+    rgb_t img = make_picture(64, 48, 31);
     CHECK(zxn_image_save_ppm("/tmp/zxn_test.ppm", &img) == 0, "save ppm");
-    zxn_image_t loaded;
+    rgb_t loaded;
     CHECK(zxn_image_load_ppm("/tmp/zxn_test.ppm", &loaded) == 0, "load ppm");
-    CHECK(loaded.w == 64 && loaded.h == 48 && memcmp(loaded.px, img.px, 64 * 48 * sizeof(zxn_rgb_t)) == 0,
+    CHECK(loaded.x == 64 && loaded.y == 48 && memcmp(loaded.dat[0], img.dat[0], 64 * 48 * sizeof(rgba_t)) == 0,
           "ppm roundtrip");
-    zxn_image_t cropped;
+    rgb_t cropped;
     CHECK(zxn_image_crop_aspect(&loaded, 4, 3, &cropped) == 0, "crop aspect");
-    CHECK(cropped.w == 64 && cropped.h == 48, "crop same aspect");
+    CHECK(cropped.x == 64 && cropped.y == 48, "crop same aspect");
     zxn_image_free(&cropped);
-    zxn_image_t resized;
-    CHECK(zxn_image_resize(&loaded, 32, 24, &resized) == 0 && resized.w == 32 && resized.h == 24,
+    rgb_t resized;
+    CHECK(zxn_image_resize(&loaded, 32, 24, &resized) == 0 && resized.x == 32 && resized.y == 24,
           "resize");
     zxn_image_free(&resized);
     zxn_image_free(&loaded);
@@ -721,12 +723,12 @@ static void test_image_io(void)
         fputs("P3\n# comment\n2 1\n255\n255 0 0 0 128 255\n", fp);
         fclose(fp);
     }
-    zxn_image_t p3;
+    rgb_t p3;
     CHECK(zxn_image_load_ppm("/tmp/zxn_test_p3.ppm", &p3) == 0, "load p3");
-    if (p3.px) {
-        CHECK(p3.w == 2 && p3.h == 1 && p3.px[0].r == 255 && p3.px[0].g == 0 &&
-              p3.px[0].b == 0 && p3.px[1].r == 0 && p3.px[1].g == 128 &&
-              p3.px[1].b == 255, "p3 pixels");
+    if (p3.dat) {
+        CHECK(p3.x == 2 && p3.y == 1 && p3.dat[0][0].p[R] == 255 && p3.dat[0][0].p[G] == 0 &&
+              p3.dat[0][0].p[B] == 0 && p3.dat[0][1].p[R] == 0 && p3.dat[0][1].p[G] == 128 &&
+              p3.dat[0][1].p[B] == 255, "p3 pixels");
     }
     zxn_image_free(&p3);
 
@@ -738,10 +740,10 @@ static void test_image_io(void)
         fputc(0, fp); fputc(255, fp); fputc(0, fp);
         fclose(fp);
     }
-    zxn_image_t crlf = {0, 0, NULL};
+    rgb_t crlf = {0};
     CHECK(zxn_image_load_ppm("/tmp/zxn_test_crlf.ppm", &crlf) == 0, "load crlf p6");
-    if (crlf.px) {
-        CHECK(crlf.px[0].r == 255 && crlf.px[1].g == 255 && crlf.px[1].b == 0,
+    if (crlf.dat) {
+        CHECK(crlf.dat[0][0].p[R] == 255 && crlf.dat[0][1].p[G] == 255 && crlf.dat[0][1].p[B] == 0,
               "crlf p6 pixels");
     }
     zxn_image_free(&crlf);
@@ -751,9 +753,9 @@ static void test_image_io(void)
         fputc(1, fp); fputc(2, fp);
         fclose(fp);
     }
-    zxn_image_t bad = {0, 0, NULL};
+    rgb_t bad = {0};
     CHECK(zxn_image_load_ppm("/tmp/zxn_test_bad.ppm", &bad) != 0, "truncated p6 rejected");
-    CHECK(bad.px == NULL, "truncated p6 leaves out empty");
+    CHECK(bad.dat == NULL, "truncated p6 leaves out empty");
 }
 
 

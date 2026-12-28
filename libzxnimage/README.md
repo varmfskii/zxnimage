@@ -33,7 +33,10 @@ C implementation of the algorithms used by the Python `zxnext_converter`
 ## Old libzxntools API
 
 The old `libzxntools` types and functions are also part of `libzxnimage`.
-Include `zxntools.h` (or `zxnimage.h`) and link with `libzxnimage.a`:
+The new `zxn_*` functions use the old `rgba_t` pixel type, the old `rgb_t`
+image type, the old `pal_t` palette type and the old `R`, `G`, `B`, `A`,
+`PAL3TO8` and `PAL8TO3` macros. Include `zxntools.h` (or `zxnimage.h`) and
+link with `libzxnimage.a`:
 
 - Types: `rgba_t`, `rgb_t`, `pal_t`, `ixed_t`, `bm_t`, and the old macros
   (`R`, `G`, `B`, `A`, `PAL3TO8`, `PAL8TO3`, `ULACOLOURS`, `ZXNV`, `ZXND`).
@@ -48,8 +51,9 @@ The `readbm`, `readrgb` and `readixed` functions keep the old `struct pam *`
 API. As in the old header, `zxntools.h` includes `<pam.h>` (or
 `<netpbm/pam.h>` when `PAMPREFIX` is defined). They read rows directly from
 the open PAM stream, so `libzxnimage` does not need libnetpbm at link time.
-The old datatypes are used by these compatibility functions; the `zxn_*` API
-keeps its own types.
+The new `zxn_*` functions use the old `rgba_t` pixel type, the old `rgb_t`
+image type and the old `pal_t` palette type, so both APIs share the same core
+types.
 
 ## New API
 
@@ -58,7 +62,7 @@ Include `zxnimage.h` and link with `libzxnimage.a` (or `.so`):
 ```c
 #include "zxnimage.h"
 
-zxn_image_t img;
+rgb_t img;
 zxn_image_load_ppm("input.ppm", &img);
 
 zxn_palette_options_t opt;
@@ -68,7 +72,7 @@ opt.dither = "floyd-steinberg";     /* auto method resolves to "cube" */
 
 zxn_palette_result_t res;
 if (zxn_choose_palette(&img, &opt, &res) == 0) {
-    /* res.palette[0..res.palette_n-1], res.method */
+    /* res.palette.dat[0..res.palette.l-1], res.method */
 }
 zxn_palette_result_free(&res);
 zxn_image_free(&img);
@@ -76,7 +80,8 @@ zxn_image_free(&img);
 
 For ULANext banks set `opt.ulanext_mask` (for example `0x0F` or `0xFF`),
 `opt.mode` (`"scr"` or `"shc"`/`"mlt"`/`"mc"`), and read
-`res.ink_bank`, `res.paper_bank` and `res.attributes`.
+`res.ink_bank.dat`, `res.ink_bank.l`, `res.paper_bank.dat`,
+`res.paper_bank.l` and `res.attributes`.
 
 Dithering:
 
@@ -87,7 +92,7 @@ dop.linear = 1;          /* 0 = gamma-encoded sRGB */
 dop.strength = 1.0;
 dop.error_clamp = 0.3;   /* mixing-space units */
 
-uint8_t *indices = malloc(img.w * img.h);
+uint8_t *indices = malloc((size_t)img.x * (size_t)img.y);
 zxn_dither_indexed_8bit(&img, pal, 16, &dop, indices, NULL);
 ```
 

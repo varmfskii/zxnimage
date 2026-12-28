@@ -4,38 +4,38 @@
 #include <stdlib.h>
 #include <string.h>
 
-uint8_t zxn_choose_shr_two_colors(const zxn_image_t *img, const zxn_attr_ctx_t *ctx,
-                                  zxn_rgb_t *c_paper, zxn_rgb_t *c_ink)
+uint8_t zxn_choose_shr_two_colors(const rgb_t *img, const zxn_attr_ctx_t *ctx,
+                                  rgba_t *c_paper, rgba_t *c_ink)
 {
-    if (!img || !img->px || !ctx || !c_paper || !c_ink || img->w != 512 || img->h != 192)
+    if (!img || !img->dat || !ctx || !c_paper || !c_ink || img->x != 512 || img->y != 192)
         return 0x38;
-    *c_paper = (zxn_rgb_t){215, 215, 215};
-    *c_ink = (zxn_rgb_t){0, 0, 0};
+    *c_paper = (rgba_t){.p = {215, 215, 215, 255}};
+    *c_ink = (rgba_t){.p = {0, 0, 0, 255}};
     size_t npx = (size_t)512 * 192;
-    zxn_rgb_t *all_pixels = malloc(npx * sizeof(*all_pixels));
-    zxn_rgb_t *uniq = malloc(512 * sizeof(*uniq));
+    rgba_t *all_pixels = malloc(npx * sizeof(*all_pixels));
+    rgba_t *uniq = malloc(512 * sizeof(*uniq));
     if (!all_pixels || !uniq) {
         free(all_pixels); free(uniq);
         return 0x38;
     }
     for (size_t i = 0; i < npx; i++)
-        all_pixels[i] = zxn_quantize_9bit(img->px[i]);
+        all_pixels[i] = zxn_quantize_9bit(img->dat[0][i]);
 
     uint8_t best_attr = 0x38;
-    zxn_rgb_t best_ink, best_paper;
+    rgba_t best_ink, best_paper;
     double best_err = DBL_MAX;
 
     if (ctx->ulaplus) {
-        best_ink = ctx->ulaplus_palette_64[0];
-        best_paper = ctx->ulaplus_palette_64[15];
+        best_ink = ctx->ulaplus_palette_64.dat[0];
+        best_paper = ctx->ulaplus_palette_64.dat[15];
         for (int clut = 0; clut < 4; clut++) {
             int base = clut * 16;
             int flash_bit = (clut >> 1) & 1;
             int bright_bit = clut & 1;
             for (int paper = 0; paper < 8; paper++) {
-                zxn_rgb_t cp = ctx->ulaplus_palette_64[base + 8 + paper];
+                rgba_t cp = ctx->ulaplus_palette_64.dat[base + 8 + paper];
                 for (int ink = 0; ink < 8; ink++) {
-                    zxn_rgb_t ci = ctx->ulaplus_palette_64[base + ink];
+                    rgba_t ci = ctx->ulaplus_palette_64.dat[base + ink];
                     if (same_rgb(ci, cp)) continue;
                     double err = 0.0;
                     for (size_t k = 0; k < npx; k++) {
@@ -58,15 +58,15 @@ uint8_t zxn_choose_shr_two_colors(const zxn_image_t *img, const zxn_attr_ctx_t *
     }
 
     if (!ctx->ulanext) {
-        best_ink = ctx->palette_16[0];
-        best_paper = ctx->palette_16[7];
+        best_ink = ctx->palette_16.dat[0];
+        best_paper = ctx->palette_16.dat[7];
         for (int bright = 0; bright < 2; bright++) {
             int offset = bright ? 8 : 0;
             for (int paper = 0; paper < 8; paper++) {
-                zxn_rgb_t cp = ctx->palette_16[offset + paper];
+                rgba_t cp = ctx->palette_16.dat[offset + paper];
                 for (int ink = 0; ink < 8; ink++) {
                     if (ink == paper) continue;
-                    zxn_rgb_t ci = ctx->palette_16[offset + ink];
+                    rgba_t ci = ctx->palette_16.dat[offset + ink];
                     double err = 0.0;
                     for (size_t k = 0; k < npx; k++) {
                         err += zxn_point_segment_sq_dist(all_pixels[k], ci, cp);
@@ -89,27 +89,27 @@ uint8_t zxn_choose_shr_two_colors(const zxn_image_t *img, const zxn_attr_ctx_t *
 
     /* ULANext banks: pool of bank colours plus top image colours */
     int nu = 0;
-    int n_pap_ctx = ctx->paper_bank ? ctx->paper_n : 0;
-    int n_ink_ctx = ctx->ink_bank ? ctx->ink_n : 0;
+    int n_pap_ctx = ctx->paper_bank.dat ? ctx->paper_bank.l : 0;
+    int n_ink_ctx = ctx->ink_bank.dat ? ctx->ink_bank.l : 0;
     for (int i = 0; i < n_pap_ctx; i++) {
-        zxn_rgb_t q = zxn_quantize_9bit(ctx->paper_bank[i]);
+        rgba_t q = zxn_quantize_9bit(ctx->paper_bank.dat[i]);
         int dup = 0;
         for (int k = 0; k < nu; k++) if (same_rgb(uniq[k], q)) { dup = 1; break; }
         if (!dup && nu < 512) uniq[nu++] = q;
     }
     for (int i = 0; i < n_ink_ctx; i++) {
-        zxn_rgb_t q = zxn_quantize_9bit(ctx->ink_bank[i]);
+        rgba_t q = zxn_quantize_9bit(ctx->ink_bank.dat[i]);
         int dup = 0;
         for (int k = 0; k < nu; k++) if (same_rgb(uniq[k], q)) { dup = 1; break; }
         if (!dup && nu < 512) uniq[nu++] = q;
     }
     if (nu < 2) {
-        uniq[0] = (zxn_rgb_t){0, 0, 0};
-        uniq[1] = (zxn_rgb_t){255, 255, 255};
+        uniq[0] = (rgba_t){.p = {0, 0, 0, 255}};
+        uniq[1] = (rgba_t){.p = {255, 255, 255, 255}};
         nu = 2;
     }
     /* frequency of image colours */
-    zxn_rgb_t fcol[512];
+    rgba_t fcol[512];
     double fcnt[512];
     int nf = 0;
     for (size_t k = 0; k < npx; k++) {
@@ -127,7 +127,7 @@ uint8_t zxn_choose_shr_two_colors(const zxn_image_t *img, const zxn_attr_ctx_t *
         fo[j] = cur;
     }
     int ntop = nf < 32 ? nf : 32;
-    zxn_rgb_t pool[128];
+    rgba_t pool[128];
     int npool = 0;
     int ncan = nu < 32 ? nu : 32;
     for (int i = 0; i < ncan; i++) pool[npool++] = uniq[i];
@@ -136,8 +136,8 @@ uint8_t zxn_choose_shr_two_colors(const zxn_image_t *img, const zxn_attr_ctx_t *
         for (int k = 0; k < npool; k++) if (same_rgb(pool[k], fcol[fo[i]])) { dup = 1; break; }
         if (!dup && npool < 128) pool[npool++] = fcol[fo[i]];
     }
-    zxn_rgb_t best_a = pool[0];
-    zxn_rgb_t best_b = npool > 1 ? pool[1] : pool[0];
+    rgba_t best_a = pool[0];
+    rgba_t best_b = npool > 1 ? pool[1] : pool[0];
     best_err = DBL_MAX;
     for (int i = 0; i < npool; i++) {
         for (int j = i + 1; j < npool; j++) {

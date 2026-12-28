@@ -1,8 +1,8 @@
 #include "zxn_internal.h"
 #include <string.h>
 
-int zxn_build_ulanext_extension(uint8_t mask, const zxn_rgb_t *ink_bank, int ink_n,
-                                const zxn_rgb_t *paper_bank, int paper_n,
+int zxn_build_ulanext_extension(uint8_t mask, const rgba_t *ink_bank, int ink_n,
+                                const rgba_t *paper_bank, int paper_n,
                                 int bits, uint8_t *out, size_t *out_len)
 {
     int n_ink, n_pap;
@@ -15,7 +15,7 @@ int zxn_build_ulanext_extension(uint8_t mask, const zxn_rgb_t *ink_bank, int ink
     size_t pos = 0;
     out[pos++] = mask;
     for (int i = 0; i < n_ink; i++) {
-        zxn_rgb_t c = ink_bank[i % ink_n];
+        rgba_t c = ink_bank[i % ink_n];
         if (bits == 9) {
             uint8_t b0, b1;
             zxn_rgb_to_9bit_bytes(c, &b0, &b1);
@@ -29,7 +29,7 @@ int zxn_build_ulanext_extension(uint8_t mask, const zxn_rgb_t *ink_bank, int ink
         out[pos++] = zxn_rgb_to_8bit_byte(paper_bank[0]);
     } else {
         for (int j = 0; j < n_pap; j++) {
-            zxn_rgb_t c = paper_bank[j % paper_n];
+            rgba_t c = paper_bank[j % paper_n];
             if (bits == 9) {
                 uint8_t b0, b1;
                 zxn_rgb_to_9bit_bytes(c, &b0, &b1);

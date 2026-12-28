@@ -10,67 +10,60 @@ const char *const LEGACY[] = {
     "none", "bayer", "floyd-steinberg", "atkinson", NULL
 };
 
-uint8_t zxn_q3(uint8_t v)
-{
-    uint32_t q = ((uint32_t)v * 7u + 127u) / 255u;
-    return (uint8_t)(q > 7u ? 7u : q);
-}
-
 uint8_t zxn_q2(uint8_t v)
 {
     uint32_t q = ((uint32_t)v * 3u + 127u) / 255u;
     return (uint8_t)(q > 3u ? 3u : q);
 }
 
-uint8_t zxn_expand3(uint8_t q3)
+rgba_t zxn_quantize_9bit(rgba_t c)
 {
-    return (uint8_t)(((uint32_t)q3 * 255u + 3u) / 7u);
-}
-
-zxn_rgb_t zxn_quantize_9bit(zxn_rgb_t c)
-{
-    zxn_rgb_t out;
-    out.r = zxn_expand3(zxn_q3(c.r));
-    out.g = zxn_expand3(zxn_q3(c.g));
-    out.b = zxn_expand3(zxn_q3(c.b));
+    rgba_t out;
+    out.p[R] = (uint8_t)PAL3TO8(PAL8TO3(c.p[R]));
+    out.p[G] = (uint8_t)PAL3TO8(PAL8TO3(c.p[G]));
+    out.p[B] = (uint8_t)PAL3TO8(PAL8TO3(c.p[B]));
+    out.p[A] = 255;
     return out;
 }
 
-zxn_rgb_t zxn_quantize_8bit(zxn_rgb_t c)
+rgba_t zxn_quantize_8bit(rgba_t c)
 {
-    zxn_rgb_t out;
-    uint8_t b2 = zxn_q2(c.b);
+    rgba_t out;
+    uint8_t b2 = zxn_q2(c.p[B]);
     uint8_t b3 = (uint8_t)((b2 << 1) | (b2 >> 1));
-    out.r = zxn_expand3(zxn_q3(c.r));
-    out.g = zxn_expand3(zxn_q3(c.g));
-    out.b = zxn_expand3(b3);
+    out.p[R] = (uint8_t)PAL3TO8(PAL8TO3(c.p[R]));
+    out.p[G] = (uint8_t)PAL3TO8(PAL8TO3(c.p[G]));
+    out.p[B] = (uint8_t)PAL3TO8(b3);
+    out.p[A] = 255;
     return out;
 }
 
-uint8_t zxn_rgb_to_8bit_byte(zxn_rgb_t c)
+uint8_t zxn_rgb_to_8bit_byte(rgba_t c)
 {
-    return (uint8_t)((zxn_q3(c.r) << 5) | (zxn_q3(c.g) << 2) | zxn_q2(c.b));
+    return (uint8_t)((PAL8TO3(c.p[R]) << 5) | (PAL8TO3(c.p[G]) << 2) |
+                     zxn_q2(c.p[B]));
 }
 
-uint8_t zxn_rgb_to_ulaplus_byte(zxn_rgb_t c)
+uint8_t zxn_rgb_to_ulaplus_byte(rgba_t c)
 {
-    return (uint8_t)((zxn_q3(c.g) << 5) | (zxn_q3(c.r) << 2) | zxn_q2(c.b));
+    return (uint8_t)((PAL8TO3(c.p[G]) << 5) | (PAL8TO3(c.p[R]) << 2) |
+                     zxn_q2(c.p[B]));
 }
 
-void zxn_rgb_to_9bit_bytes(zxn_rgb_t c, uint8_t *byte0, uint8_t *byte1)
+void zxn_rgb_to_9bit_bytes(rgba_t c, uint8_t *byte0, uint8_t *byte1)
 {
-    uint8_t r3 = zxn_q3(c.r);
-    uint8_t g3 = zxn_q3(c.g);
-    uint8_t b3 = zxn_q3(c.b);
+    uint8_t r3 = (uint8_t)PAL8TO3(c.p[R]);
+    uint8_t g3 = (uint8_t)PAL8TO3(c.p[G]);
+    uint8_t b3 = (uint8_t)PAL8TO3(c.p[B]);
     if (byte0)
         *byte0 = (uint8_t)(((r3 & 7u) << 5) | ((g3 & 7u) << 2) | ((b3 >> 1) & 3u));
     if (byte1)
         *byte1 = (uint8_t)(b3 & 1u);
 }
 
-int zxn_luma(zxn_rgb_t c)
+int zxn_luma(rgba_t c)
 {
-    return c.r * 299 + c.g * 587 + c.b * 114;
+    return c.p[R] * 299 + c.p[G] * 587 + c.p[B] * 114;
 }
 
 int in_list(const char *const *list, const char *key)

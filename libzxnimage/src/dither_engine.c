@@ -54,23 +54,23 @@ double clampd(double v, double lo, double hi)
     return v;
 }
 
-int zxn_dither_palette(const zxn_image_t *img, const zxn_rgb_t *pal, int n,
+int zxn_dither_palette(const rgb_t *img, const rgba_t *pal, int n,
                        const zxn_dither_options_t *opt,
-                       uint8_t *indices_out, zxn_image_t *preview_out)
+                       uint8_t *indices_out, rgb_t *preview_out)
 {
     return dither_palette_impl(img, pal, n, opt, indices_out, preview_out);
 }
 
-int zxn_dither_pairs(const zxn_image_t *img, const zxn_rgb_t *ink,
-                     const zxn_rgb_t *paper, const zxn_dither_options_t *opt,
-                     uint8_t *mask_out, zxn_image_t *preview_out)
+int zxn_dither_pairs(const rgb_t *img, const rgba_t *ink,
+                     const rgba_t *paper, const zxn_dither_options_t *opt,
+                     uint8_t *mask_out, rgb_t *preview_out)
 {
     return dither_pairs_impl(img, ink, paper, opt, mask_out, preview_out);
 }
 
-int zxn_dither_indexed_8bit(const zxn_image_t *img, const zxn_rgb_t *pal, int n,
+int zxn_dither_indexed_8bit(const rgb_t *img, const rgba_t *pal, int n,
                             const zxn_dither_options_t *opt,
-                            uint8_t *indices_out, zxn_image_t *preview_out)
+                            uint8_t *indices_out, rgb_t *preview_out)
 {
     return dither_palette_impl(img, pal, n, opt, indices_out, preview_out);
 }

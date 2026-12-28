@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-int zxn_build_indexed_palette(const zxn_image_t *img, int size, zxn_rgb_t *out, int *out_n)
+int zxn_build_indexed_palette(const rgb_t *img, int size, rgba_t *out, int *out_n)
 {
     int count = size;
     mitem_t items[512];
@@ -18,12 +18,12 @@ int zxn_build_indexed_palette(const zxn_image_t *img, int size, zxn_rgb_t *out, 
     build_ranked_items(items, n, order);
     int pn = 0;
     for (int i = 0; i < n && pn < count; i++) {
-        zxn_rgb_t c = items[order[i]].rgb;
+        rgba_t c = items[order[i]].rgb;
         if (!rgb_in_list(out, pn, c))
             out[pn++] = c;
     }
     while (pn < count)
-        out[pn++] = (zxn_rgb_t){0, 0, 0};
+        out[pn++] = (rgba_t){.p = {0, 0, 0, 255}};
     *out_n = pn;
     return 0;
 }

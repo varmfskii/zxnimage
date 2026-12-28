@@ -5,19 +5,20 @@
 #include <stdlib.h>
 #include <string.h>
 
-zxn_rgb_t idx9_rgb(uint16_t idx)
+rgba_t idx9_rgb(uint16_t idx)
 {
-    zxn_rgb_t c;
-    c.r = zxn_expand3((uint8_t)((idx >> 6) & 7u));
-    c.g = zxn_expand3((uint8_t)((idx >> 3) & 7u));
-    c.b = zxn_expand3((uint8_t)(idx & 7u));
+    rgba_t c;
+    c.p[R] = (uint8_t)PAL3TO8((idx >> 6) & 7u);
+    c.p[G] = (uint8_t)PAL3TO8((idx >> 3) & 7u);
+    c.p[B] = (uint8_t)PAL3TO8(idx & 7u);
+    c.p[A] = 255;
     return c;
 }
 
-int rgb_in_list(const zxn_rgb_t *list, int n, zxn_rgb_t c)
+int rgb_in_list(const rgba_t *list, int n, rgba_t c)
 {
     for (int i = 0; i < n; i++)
-        if (list[i].r == c.r && list[i].g == c.g && list[i].b == c.b)
+        if (list[i].p[R] == c.p[R] && list[i].p[G] == c.p[G] && list[i].p[B] == c.p[B])
             return 1;
     return 0;
 }
@@ -37,19 +38,23 @@ int method_valid_banks(zxn_method_t m)
 
 void zxn_palette_result_free(zxn_palette_result_t *r)
 {
-    if (!r) return;
+    if (!r)
+        return;
+    free_pal(r->palette);
+    free_pal(r->ink_bank);
+    free_pal(r->paper_bank);
     free(r->attributes);
-    r->attributes = NULL;
+    memset(r, 0, sizeof(*r));
 }
 
-void pad_palette(zxn_rgb_t *pal, int *pn, int size, char *note)
+void pad_palette(rgba_t *pal, int *pn, int size, char *note)
 {
     if (*pn < size) {
         if (note)
             snprintf(note, 160, "image supports only %d distinct colours; padded to %d with black",
                      *pn, size);
         while (*pn < size)
-            pal[(*pn)++] = (zxn_rgb_t){0, 0, 0};
+            pal[(*pn)++] = (rgba_t){.p = {0, 0, 0, 255}};
     }
 }
 

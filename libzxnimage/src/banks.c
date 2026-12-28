@@ -25,12 +25,12 @@ int find_int(const int *arr, int n, int v)
     return 0;
 }
 
-int build_helper_9bit(const zxn_image_t *img, zxn_image_t *out)
+int build_helper_9bit(const rgb_t *img, rgb_t *out)
 {
-    *out = zxn_image_alloc(img->w, img->h);
-    if (!out->px) return -1;
-    size_t n = (size_t)img->w * (size_t)img->h;
+    *out = zxn_image_alloc(img->x, img->y);
+    if (!out->dat) return -1;
+    size_t n = (size_t)img->x * (size_t)img->y;
     for (size_t i = 0; i < n; i++)
-        out->px[i] = zxn_quantize_9bit(img->px[i]);
+        out->dat[0][i] = zxn_quantize_9bit(img->dat[0][i]);
     return 0;
 }

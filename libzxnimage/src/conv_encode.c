@@ -2,9 +2,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-int prep_image(const zxn_image_t *src, int w, int h, int aw, int ah,
-                      zxn_image_t *out) {
-    zxn_image_t crop = {0, 0, NULL};
+int prep_image(const rgb_t *src, int w, int h, int aw, int ah,
+                      rgb_t *out) {
+    rgb_t crop = {0};
     if (zxn_image_crop_aspect(src, aw, ah, &crop) != 0)
         return -1;
     int rc = zxn_image_resize(&crop, w, h, out);
@@ -12,14 +12,14 @@ int prep_image(const zxn_image_t *src, int w, int h, int aw, int ah,
     return rc;
 }
 
-zxn_rgb_t quant_for_bits(zxn_rgb_t c, const conv_cfg_t *cfg) {
+rgba_t quant_for_bits(rgba_t c, const conv_cfg_t *cfg) {
     return cfg->x9bit ? zxn_quantize_9bit(c) : zxn_quantize_8bit(c);
 }
 
-int conv_encode(const zxn_image_t *src, const conv_cfg_t *cfg,
+int conv_encode(const rgb_t *src, const conv_cfg_t *cfg,
                 uint8_t **out, size_t *out_len,
-                zxn_rgb_t *pal_out, int *pal_n) {
-    if (!src || !src->px || !cfg || !out || !out_len || !pal_out || !pal_n)
+                rgba_t *pal_out, int *pal_n) {
+    if (!src || !src->dat || !cfg || !out || !out_len || !pal_out || !pal_n)
         return -1;
     *out = NULL;
     *out_len = 0;
@@ -58,15 +58,15 @@ int conv_encode(const zxn_image_t *src, const conv_cfg_t *cfg,
         ah = 4;
     }
 
-    zxn_image_t img = {0, 0, NULL};
-    if (src->w != w || src->h != h) {
+    rgb_t img = {0};
+    if (src->x != w || src->y != h) {
         if (prep_image(src, w, h, aw, ah, &img) != 0)
             return -1;
     } else {
         img = zxn_image_alloc(w, h);
-        if (!img.px)
+        if (!img.dat)
             return -1;
-        memcpy(img.px, src->px, (size_t)w * (size_t)h * sizeof(zxn_rgb_t));
+        memcpy(img.dat[0], src->dat[0], (size_t)w * (size_t)h * sizeof(rgba_t));
     }
 
     zxn_dither_options_t dopt;

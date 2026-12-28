@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-int load_binary_palette(const uint8_t *buf, size_t len, zxn_rgb_t *out,
+int load_binary_palette(const uint8_t *buf, size_t len, rgba_t *out,
 			       int max, int *out_n) {
     /* Raw 9-bit palette: two bytes per color, second byte is 0 or 1. */
     if (len >= 2 && len <= (size_t)max * 2u && len % 2 == 0 &&
@@ -22,9 +22,10 @@ int load_binary_palette(const uint8_t *buf, size_t len, zxn_rgb_t *out,
 	all_bytes_equal(buf, len, 4, 0xff)) {
 	int n = (int)(len / 4);
 	for (int i = 0; i < n; i++) {
-	    out[i].r = buf[4 * i];
-	    out[i].g = buf[4 * i + 1];
-	    out[i].b = buf[4 * i + 2];
+	    out[i].p[R] = buf[4 * i];
+	    out[i].p[G] = buf[4 * i + 1];
+	    out[i].p[B] = buf[4 * i + 2];
+	    out[i].p[A] = buf[4 * i + 3];
 	}
 	*out_n = n;
 	return 0;

@@ -16,7 +16,7 @@ int zxn_pack_sl2_320x256_linear(const uint8_t *indices, uint8_t *out)
     return 0;
 }
 
-int zxn_build_ulaplus_extension(const zxn_rgb_t pal64[64], uint8_t out[64])
+int zxn_build_ulaplus_extension(const rgba_t pal64[64], uint8_t out[64])
 {
     if (!pal64 || !out)
         return -1;

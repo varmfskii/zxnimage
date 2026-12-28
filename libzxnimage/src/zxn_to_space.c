@@ -3,18 +3,18 @@
 #include <stdlib.h>
 #include <string.h>
 
-void zxn_to_space(zxn_rgb_t c, zxn_metric_t metric, double out[3])
+void zxn_to_space(rgba_t c, zxn_metric_t metric, double out[3])
 {
     double lin[3];
     if (metric == ZXN_METRIC_RGB) {
-        out[0] = (double)c.r / 255.0;
-        out[1] = (double)c.g / 255.0;
-        out[2] = (double)c.b / 255.0;
+        out[0] = (double)c.p[R] / 255.0;
+        out[1] = (double)c.p[G] / 255.0;
+        out[2] = (double)c.p[B] / 255.0;
         return;
     }
-    lin[0] = zxn_linear_channel(c.r);
-    lin[1] = zxn_linear_channel(c.g);
-    lin[2] = zxn_linear_channel(c.b);
+    lin[0] = zxn_linear_channel(c.p[R]);
+    lin[1] = zxn_linear_channel(c.p[G]);
+    lin[2] = zxn_linear_channel(c.p[B]);
     if (metric == ZXN_METRIC_LINEAR) {
         out[0] = lin[0];
         out[1] = lin[1];

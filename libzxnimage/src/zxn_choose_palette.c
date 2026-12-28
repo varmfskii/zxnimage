@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-int zxn_choose_palette(const zxn_image_t *img, const zxn_palette_options_t *opt_in,
+int zxn_choose_palette(const rgb_t *img, const zxn_palette_options_t *opt_in,
                        zxn_palette_result_t *out)
 {
     zxn_palette_options_t defopt;
@@ -18,7 +18,7 @@ int zxn_choose_palette(const zxn_image_t *img, const zxn_palette_options_t *opt_
         zxn_palette_options_default(&defopt);
         opt = &defopt;
     }
-    if (!img || !img->px || img->w <= 0 || img->h <= 0)
+    if (!img || !img->dat || img->x <= 0 || img->y <= 0)
         return -1;
     method = zxn_palette_resolve_method(opt);
     if (!method)
@@ -26,15 +26,15 @@ int zxn_choose_palette(const zxn_image_t *img, const zxn_palette_options_t *opt_
     snprintf(out->method, sizeof(out->method), "%s", method);
 
     if (opt->ulanext_mask == 0) {
-        zxn_rgb_t pal[ZXN_MAX_PALETTE_COLORS];
+        rgba_t pal[ZXN_MAX_PALETTE_COLORS];
         int pn = 0;
         const char *d = zxn_dither_canonical(opt->dither);
         if (strcmp(method, "grid") == 0) {
-            zxn_rgb_t grid[ZXN_MAX_GRID];
+            rgba_t grid[ZXN_MAX_GRID];
             int g = zxn_grid_size(opt->bits);
             zxn_make_grid(opt->bits, grid);
             for (int i = 1; i < g; i++) {
-                zxn_rgb_t cur = grid[i];
+                rgba_t cur = grid[i];
                 int j = i;
                 while (j > 0 && zxn_luma(grid[j - 1]) > zxn_luma(cur)) {
                     grid[j] = grid[j - 1];
@@ -79,8 +79,11 @@ int zxn_choose_palette(const zxn_image_t *img, const zxn_palette_options_t *opt_
         }
         if (pn > opt->size) pn = opt->size;
         pad_palette(pal, &pn, opt->size, out->note);
-        out->palette_n = pn;
-        memcpy(out->palette, pal, sizeof(zxn_rgb_t) * (size_t)pn);
+        out->palette = new_pal(pn);
+        if (!out->palette.dat)
+            return -1;
+        memcpy(out->palette.dat, pal, sizeof(rgba_t) * (size_t)pn);
+        out->palette.l = pn;
         return 0;
     }
     return zxn_choose_banks_impl(img, opt, method, out);
