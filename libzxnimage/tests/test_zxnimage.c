@@ -27,7 +27,7 @@ static int valid_grid_color(zxn_rgb_t c, int bits)
         return rgb_eq(c, q);
     /* for 8-bit, blue must be one of the 8-bit levels */
     return c.r == q.r && c.g == q.g &&
-           (c.b == 0 || c.b == 109 || c.b == 182 || c.b == 255);
+           (c.b == 0 || c.b == 73 || c.b == 182 || c.b == 255);
 }
 
 static zxn_image_t make_flat(int w, int h, int v)

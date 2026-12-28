@@ -1,26 +1,24 @@
-# sl2toppm version 1.01.00 20190221
+# sl2toppm
 
-sl2toppm: convert a layer2 image (.SL2) for the ZX Spectrum to a ppm file
+Convert a ZX Spectrum Next Layer 2 screen file (`.sl2`) to a PPM image. It
+uses `libzxnimage`.
 
-## Usage: sl2toppm [&lt;options&gt;]  [&lt;infile&gt;]  [&lt;outfile&gt;]
+## Usage
 
-- -h --help    show thie help message
-- -i --in      set input file (stdin)
-- -o --out     set output file (stdout)
-- -V --version get version information
-- -v --verbose increase verbosity
-	
-The input file will be one of:
+```sh
+sl2toppm [options] input.sl2 [output.ppm]
+```
 
-1. file specified by --in
-2. first unused command line option
-3. standard input
-	
-The output file will be one of:
+The output goes to standard output if `-o` is not given and there is no
+second file name.
 
-1. file specified by --out
-2. first unused command line option if none have been used by input file
-3. second unused command line option
-4. standard output
-	
-Requires libnetpbm
+The decoder finds the 256x192, 320x256 or 640x256 size from the file size and
+reads the palette suffix when present. Use `-2`, `-3` or `-6` to force a
+size. Use `-p/--palette` to load an external palette file.
+
+Options: `-2`, `-3`, `-6`, `-o`, `-p/--palette`, `-P/--pal-out`, `-8`, `-9`,
+`-v`, `-V`, `-h`.
+
+See [../zxnconv/README.md](../zxnconv/README.md) for details.
+
+Run `make -C sl2toppm` to build.

@@ -34,13 +34,24 @@ palette file use the default palette of the ZX Spectrum Next.
 - pbmtoshr - convert a pbm file to a Timex hi-resolution screen dump
 - ppmtoscr - convert a ppm file to a ZX Spectrum screen dump
 - ppmtoshc - convert a ppm file to a Times hi-colour screen dump
+- ppmtomlt - convert a ppm file to a Timex 8x1 attribute screen dump
+- ppmtomc - convert a ppm file to a linear 8x1 attribute screen dump
+- ppmtoshr - convert a ppm file to a ZX Spectrum hi-resolution colour dump
 - ppmtosl2 - convert a ppm file to a ZX Next layer2 screen dump
 - ppmtoslr - convert a ppm file to a ZX Next lo-resolution screen dump
+- ppmtorad - convert a ppm file to a ZX Next radistan screen dump
+- pptonxi - convert a ppm file to a ZX Next NXI screen dump
+- zxnconv - convert a ppm file to or from any supported screen format
 - scrtoppm - convert a ZX Spectrum screen dump to a ppm file
 - shctoppm - convert a Timex hi-colour screen dump to a ppm file 
 - shrtopbm - convert a Timex hi-resolution screen dump to a pbm file
+- shrtoppm - convert a ZX Spectrum hi-resolution colour dump to a ppm file
+- mltoppm - convert a Timex 8x1 attribute screen dump to a ppm file
+- mctoppm - convert a linear 8x1 attribute screen dump to a ppm file
 - sl2toppm - convert a ZX Next layer2 screen dump to a ppm file
 - slrtoppm - convert a ZX Next lo-resolution screen dump to a ppm file
+- radtoppm - convert a ZX Next radistan screen dump to a ppm file
+- nxitoppm - convert a ZX Next NXI screen dump to a ppm file
 
 ## General Usage
 

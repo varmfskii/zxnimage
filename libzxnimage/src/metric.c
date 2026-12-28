@@ -78,7 +78,7 @@ void zxn_make_grid(int bits, zxn_rgb_t *grid)
                 for (int b = 0; b < 8; b++)
                     grid[n++] = (zxn_rgb_t){lv[r], lv[g], lv[b]};
     } else {
-        static const int bmap[4] = {0, 3, 5, 7};
+        static const int bmap[4] = {0, 2, 5, 7};
         for (int r = 0; r < 8; r++)
             for (int g = 0; g < 8; g++)
                 for (int b = 0; b < 4; b++)

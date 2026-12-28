@@ -1,28 +1,30 @@
-# ppmtosl2 version 1.02.00 20190221
+# ppmtosl2
 
-ppmtosl2: convert a ppmfile to a layer2 image (.SL2) for the ZX Spectrum
-Next. If input image is not 256x192 uses the upper left corner of the
-image (padding out as necessary).
+Convert a PPM image to a ZX Spectrum Next Layer 2 screen file (`.sl2`). It
+uses `libzxnimage`.
 
-## Usage: ppmtosl2 [&lt;options&gt;]  [&lt;infile&gt;]  [&lt;outfile&gt;]
+## Usage
 
-- -h --help    show thie help message
-- -i --in      set input file (stdin)
-- -o --out     set output file (stdout)
-- -V --version get version information
-- -v --verbose increase verbosity
-	
-The input file will be one of:
+```sh
+ppmtosl2 [options] input.ppm [output.sl2]
+```
 
-1. file specified by --in
-2. first unused command line option
-3. standard input
-	
-The output file will be one of:
+The output goes to standard output if `-o` is not given and there is no
+second file name.
 
-1. file specified by --out
-2. first unused command line option if none have been used by input file
-3. second unused command line option
-4. standard output
-	
-Requires libnetpbm
+Use `-2`, `-3` or `-6` to select the 256x192, 320x256 or 640x256 size. The
+image is cropped to the target aspect ratio and resized.
+
+Options: `-2`, `-3`, `-6`, `-o`, `-p/--palette`, `-P/--pal-out`,
+`-I/--img-out`, `--pal-method`, dither options (`-D`,
+`-N -B -F -J -S -A -O -R`, `-b`, `-c`, `--dither-engine`, `--dither-gamma`,
+`--dither-strength`, `--dither-clamp`, `--dither-seed`), palette depth
+(`-8`, `-9`), `--no-pal-append`, `-v`, `-V`, `-h`.
+
+The palette is written as a suffix by default. Use `--no-pal-append` to omit
+it.
+
+See [../zxnconv/README.md](../zxnconv/README.md) for the full option list,
+palette formats and examples.
+
+Run `make -C ppmtosl2` to build.

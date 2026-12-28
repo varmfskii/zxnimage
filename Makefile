@@ -1,7 +1,8 @@
 include image.mk
 TARGETS=libzxntools fonttotiles getpalette imagetoasm paltoasm paltoppm	\
-	pbmtoshr ppmtoscr ppmtoshc ppmtosl2 scrtoppm shctoppm shrtopbm	\
-	sl2toppm
+	pbmtoshr ppmtoscr ppmtoshc ppmtomlt ppmtomc ppmtoshr ppmtosl2	\
+	ppmtoslr ppmtorad pptonxi zxnconv scrtoppm shctoppm shrtopbm	\
+	sl2toppm slrtoppm shrtoppm mltoppm mctoppm radtoppm nxitoppm
 TASKS=all clean distclean
 PREFIX=$(CURDIR)
 
@@ -22,9 +23,6 @@ else
 install : all
 	mkdir -p $(PREFIX)/bin
 	for file in $(TARGETS); do cp $$file/$$file $(PREFIX)/bin; done
-	rm -f $(PREFIX)/bin/ppmtoslr $(PREFIX)/bin/slrtoppm
-	cd $(PREFIX)/bin && ln -s ppmtosl2 ppmtoslr
-	cd $(PREFIX)/bin && ln -s sl2toppm slrtoppm
 	$(MAKE) -C libzxntools install
 	mkdir -p $(PREFIX)/man/man1 $(PREFIX)/man/man3
 	cp mansrc/*.1 $(PREFIX)/man/man1

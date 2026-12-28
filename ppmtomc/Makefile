@@ -1,0 +1,1 @@
+include ../zxnconv/cmd.mk

@@ -1,26 +1,23 @@
-# scrtoppm version 1.00.01 20190221
+# scrtoppm
 
-scrtoppm: converts a raw scr file to a ppm
+Convert a ZX Spectrum screen file (`.scr`) to a PPM image. It uses
+`libzxnimage`.
 
-## Usage: scrtoppm [&lt;options&gt;]  [&lt;infile&gt;]  [&lt;outfile&gt;]
+## Usage
 
-- -h --help    show thie help message
-- -i --in      set input file (stdin)
-- -o --out     set output file (stdout)
-- -V --version get version information
-- -v --verbose increase verbosity
-	
-The input file will be one of:
+```sh
+scrtoppm [options] input.scr [output.ppm]
+```
 
-1. file specified by --in
-2. first unused command line option
-3. standard input
-	
-The output file will be one of:
+The output goes to standard output if `-o` is not given and there is no
+second file name.
 
-1. file specified by --out
-2. first unused command line option if none have been used by input file
-3. second unused command line option
-4. standard output
-	
-Requires libnetpbm
+The decoder reads the classic screen and any appended ULA+ palette block or
+ULANext extension. Use `-p/--palette` to load an external palette file. Use
+`-P/--pal-out` to write the palette used.
+
+Options: `-o`, `-p/--palette`, `-P/--pal-out`, `-8`, `-9`, `-v`, `-V`, `-h`.
+
+See [../zxnconv/README.md](../zxnconv/README.md) for details.
+
+Run `make -C scrtoppm` to build.

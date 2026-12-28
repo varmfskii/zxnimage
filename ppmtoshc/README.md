@@ -1,26 +1,24 @@
-# ppmtoshc version 1.00.01 20190221
+# ppmtoshc
 
-ppmtoshc convert a raw hi-colour file (.SHC) to a ppm
+Convert a PPM image to a Timex hi-colour screen file (`.shc`). It uses
+`libzxnimage`.
 
-## Usage: ppmtoshc [&lt;options&gt;]  [&lt;infile&gt;]  [&lt;outfile&gt;]
+## Usage
 
-- -h --help    show thie help message
-- -i --in      set input file (stdin)
-- -o --out     set output file (stdout)
-- -V --version get version information
-- -v --verbose increase verbosity
-	
-The input file will be one of:
+```sh
+ppmtoshc [options] input.ppm [output.shc]
+```
 
-1, file specified by --in
-2. first unused command line option
-3. standard input
-	
-The output file will be one of:
+The output goes to standard output if `-o` is not given and there is no
+second file name.
 
-1. file specified by --out
-2. first unused command line option if none have been used by input file
-3. second unused command line option
-4. standard output
-	
-Requires libnetpbm
+Options: `-o`, `-p/--palette`, `-P/--pal-out`, `-I/--img-out`,
+`--pal-method`, `--ulanext-method`, ULA+ (`-U`) and ULANext (`-u`) modes,
+dither options (`-D`, `-N -B -F -J -S -A -O -R`, `-b`, `-c`,
+`--dither-engine`, `--dither-gamma`, `--dither-strength`, `--dither-clamp`,
+`--dither-seed`), palette depth (`-8`, `-9`), `-v`, `-V`, `-h`.
+
+See [../zxnconv/README.md](../zxnconv/README.md) for the full option list,
+palette formats and examples.
+
+Run `make -C ppmtoshc` to build.
