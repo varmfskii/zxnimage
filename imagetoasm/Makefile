@@ -7,7 +7,7 @@ CFLAGS += -std=gnu99 -I../libzxnimage -I../libretroimage
 all: libretroimage libzxnimage imagetoasm
 
 imagetoasm : $(OBJS) libretroimage libzxnimage
-	$(CC) -o $@ $(OBJS) ../libzxnimage/libzxnimage.a ../libretroimage/libretroimage.a -lm $(NETPBM_LIBS)
+	$(CC) $(LDFLAGS) -o $@ $(OBJS) ../libzxnimage/libzxnimage.a ../libretroimage/libretroimage.a -lm $(NETPBM_LIBS)
 
 imagetoasm.o : imagetoasm.c imagetoasm.h
 writeasm.o : writeasm.c imagetoasm.h

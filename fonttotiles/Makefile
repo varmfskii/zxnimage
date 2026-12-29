@@ -6,7 +6,7 @@ OBJS=fonttotiles.o
 all: fonttotiles
 
 fonttotiles : $(OBJS)
-	$(CC) -o $@ $^
+	$(CC) $(LDFLAGS) -o $@ $^
 
 fonttotiles.o : fonttotiles.c
 

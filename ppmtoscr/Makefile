@@ -7,7 +7,7 @@ OBJS := ppmtoscr.o
 all: libretroimage libzxnimage ppmtoscr
 
 ppmtoscr: $(OBJS) libretroimage libzxnimage
-	$(CC) -o $@ $(OBJS) ../libzxnimage/libzxnimage.a ../libretroimage/libretroimage.a -lm
+	$(CC) $(LDFLAGS) -o $@ $(OBJS) ../libzxnimage/libzxnimage.a ../libretroimage/libretroimage.a -lm $(NETPBM_LIBS)
 
 ppmtoscr.o: ppmtoscr.c ../libzxnimage/conv.h
 	$(CC) $(CFLAGS) -I../libzxnimage -I../libretroimage -c -o $@ $<

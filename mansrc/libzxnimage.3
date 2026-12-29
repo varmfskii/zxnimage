@@ -38,14 +38,23 @@ It includes
 .B <pam.h>
 and then
 .BR zxnimage.h .
-Add the netpbm include path when you use it.
+Add the netpbm include directory and the
+.B libretroimage
+directory when the library is built with netpbm.
+Add the bundled
+.B include
+directory instead when it is built without netpbm.
 .PP
 Unless the description says otherwise, functions return 0 on success and \-1
 on error.
 Free returned allocations with the matching free function.
 .PP
 Link with both libraries.
-The library does not need libnetpbm at link time.
+Netpbm is optional.
+Link
+.B \-lnetpbm
+when the library is built with netpbm; otherwise no external image library is
+needed at link time.
 See
 .BR libretroimage (3)
 for the generic image, palette, dither and I/O functions.

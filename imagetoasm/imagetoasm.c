@@ -2,6 +2,9 @@
 #include <stdlib.h>
 #include <getopt.h>
 #include <string.h>
+#ifdef USE_NETPBM
+#include <pnm.h>
+#endif
 
 #define BITS 8
 #define LABEL "label"
@@ -66,7 +69,9 @@ int main(int argc, char *argv[]) {
   infile=stdin;
   outfile=stdout;
   palfile=NULL;
+#ifdef USE_NETPBM
   pnm_init(&argc, argv);
+#endif
   inpam=(struct pam *)calloc(sizeof(struct pam), 1);
   while((opt=getopt_long(argc, argv, optstring, opts, &ix))!=-1) {
     switch(opt) {
@@ -153,7 +158,10 @@ int main(int argc, char *argv[]) {
     fprintf(stderr, "imagetoasm: bits=%d, size=%d, offset=%d, skip=%d, label=%s, type=%s\n",
             bits, size, offset, skip, label,
             type == RAW ? "raw" : type == PGM ? "pgm" : "asm");
-  pnm_readpaminit(infile, inpam, sizeof(struct pam));
+  if (!inpam || pam_read_header(infile, inpam) != 0) {
+    fprintf(stderr, "Unable to read input image\n");
+    return 1;
+  }
   if (palfile) {
     pal=readpal(1<<bits, palfile);
     fclose(palfile);
@@ -162,6 +170,7 @@ int main(int argc, char *argv[]) {
   }
   if (!pal.l) return 1;
   rgb=readrgb(inpam);
+  free(inpam);
   if (!rgb.dat) return 1;
   fclose(infile);
   dec=decimate(rgb, offset, offset, skip, skip);

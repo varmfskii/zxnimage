@@ -37,4 +37,4 @@ The output file will be one of:
 3. second unused command line option
 4. standard output
 	
-Requires libnetpbm
+Netpbm is optional; without it, a built-in reader handles input.

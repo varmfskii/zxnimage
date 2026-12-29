@@ -7,7 +7,7 @@ OBJS := mctoppm.o
 all: libretroimage libzxnimage mctoppm
 
 mctoppm: $(OBJS) libretroimage libzxnimage
-	$(CC) -o $@ $(OBJS) ../libzxnimage/libzxnimage.a ../libretroimage/libretroimage.a -lm
+	$(CC) $(LDFLAGS) -o $@ $(OBJS) ../libzxnimage/libzxnimage.a ../libretroimage/libretroimage.a -lm $(NETPBM_LIBS)
 
 mctoppm.o: mctoppm.c ../libzxnimage/conv.h
 	$(CC) $(CFLAGS) -I../libzxnimage -I../libretroimage -c -o $@ $<

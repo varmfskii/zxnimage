@@ -1,19 +1,24 @@
 Source: zxnimage
-Section: unknown
+Section: utils
 Priority: optional
 Maintainer: Theodore (Alex) Evans <varmfskii@gmail.com>
 Rules-Requires-Root: no
 Build-Depends:
- debhelper-compat (= 13), libnetpbm10-dev
+ debhelper-compat (= 13),
+ libnetpbm11-dev
 Standards-Version: 4.6.1
-Homepage: <insert the upstream URL, if relevant>
-#Vcs-Browser: https://salsa.debian.org/debian/zxnimage
-#Vcs-Git: https://salsa.debian.org/debian/zxnimage.git
+Homepage: https://github.com/varmfskii/zxnimage
+Vcs-Browser: https://github.com/varmfskii/zxnimage
+Vcs-Git: https://github.com/varmfskii/zxnimage.git
 
 Package: zxnimage
 Architecture: any
 Depends:
  ${shlibs:Depends},
  ${misc:Depends},
- libnetpbm10
+ libnetpbm11-dev,
 Description: Image tools for ZX Spectrum Next files
+ A set of command line tools and C libraries to convert images to and from
+ ZX Spectrum, TS2068 and ZX Spectrum Next screen formats. It uses PPM, PGM,
+ PBM and PAM input and output. It uses system netpbm when available and has
+ a built-in reader as a fallback.

@@ -17,8 +17,10 @@ The code is split into two libraries:
 - `libzxnimage/zxnimage.h`: public API of `libzxnimage`. It includes
   `retroimage.h`, so add both header directories to the include path.
 - `libzxnimage/zxntools.h`: old compatibility include. It includes `<pam.h>`
-  and then `zxnimage.h`. Add the netpbm include directory to the compiler
-  path, for example with `netpbm-config --cflags`.
+  and then `zxnimage.h`. When zxnimage is built with netpbm, use the netpbm
+  headers (for example with `netpbm-config --cflags` or `pkg-config --cflags
+  libnetpbm`). When it is built without netpbm, add the bundled `include`
+  directory. Add the `libretroimage` directory in both cases.
 - `libzxnimage/conv.h`: shared converter engine. See
   [CONVERT.md](CONVERT.md).
 
@@ -31,9 +33,11 @@ cc app.c -Ilibretroimage -Ilibzxnimage \
     libzxnimage/libzxnimage.a libretroimage/libretroimage.a -lm
 ```
 
-For shared libraries, link `-lzxnimage -lretroimage -lm`. The library does
-not need libnetpbm at link time. PAM functions read from an already open
-`struct pam *` stream.
+For shared libraries, link `-lzxnimage -lretroimage -lm`. Netpbm is optional.
+When zxnimage is built with netpbm, add `-lnetpbm`; otherwise no external
+image library is needed. PAM functions read from an already open `struct pam *`
+stream, or from a header read by `pam_read_header`. `pam_read_header` uses
+netpbm when zxnimage is built with netpbm, and the built-in reader otherwise.
 
 Unless stated otherwise, functions return `0` on success and `-1` on error.
 Free returned allocations with the matching free function.
@@ -356,6 +360,7 @@ Each returns 0 on success and -1 on error. `preview_out` may be `NULL`.
 | `free_ixed` | `void free_ixed(ixed_t i);` | Free an indexed image and its palette. |
 | `free_pal` | `void free_pal(pal_t p);` | Free a palette. |
 | `free_rgb` | `void free_rgb(rgb_t r);` | Free an image. |
+| `pam_read_header` | `int pam_read_header(FILE *fp, struct pam *pam);` | Read a PBM, PGM, PPM or PAM header from `fp` and fill `pam`. |
 | `readbm` | `bm_t readbm(struct pam *in);` | Read a PBM bitmap from an open PAM stream. |
 | `readixed` | `ixed_t readixed(struct pam *in, pal_t pal);` | Read an image from PAM and map it to `pal`. |
 | `readrgb` | `rgb_t readrgb(struct pam *in);` | Read an RGB or grayscale image from an open PAM stream. |

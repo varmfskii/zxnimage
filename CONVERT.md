@@ -10,9 +10,9 @@ library.
 make -C ppmtoscr
 ```
 
-The top-level `make` builds all commands together (when libnetpbm is
-available). Each command has its own source file in its directory and its own
-executable. The shared converter engine is part of `libzxnimage`
+The top-level `make` builds all commands together. The build uses netpbm
+when it is available; set `USE_NETPBM=0` to use the built-in reader. Each
+command has its own source file in its directory and its own executable. The shared converter engine is part of `libzxnimage`
 (`libzxnimage/conv.h`). The commands link both `libzxnimage` and
 `libretroimage`. They do not use symlinks.
 

@@ -1,5 +1,7 @@
-zxnimage (2.00.02-1) UNRELEASED; urgency=medium
+zxnimage (3.00.00-1) unstable; urgency=medium
 
-  * Initial release. (Closes: #nnnn)  <nnnn is the bug number of your ITP>
+  * New upstream release.
+  * Use system netpbm when available, with a built-in reader as fallback.
+  * Add release packaging for Linux, Windows and macOS targets.
 
- -- Theodore (Alex) Evans <varmfskii@gmail.com>  Mon, 30 Jan 2023 01:36:05 +0000
+ -- Theodore (Alex) Evans <varmfskii@gmail.com>  Tue, 29 Dec 2026 12:00:00 +0000

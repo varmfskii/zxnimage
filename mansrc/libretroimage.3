@@ -31,10 +31,15 @@ The header is
 .BR retroimage.h .
 Link with
 .B \-lm .
-The library does not need libnetpbm at link time.
+Netpbm is optional.
+Link
+.B \-lnetpbm
+when the library is built with netpbm; otherwise no external image library is
+needed at link time.
 PAM functions read from an already open
 .B struct pam
-stream.
+stream, or from a header read by
+.BR pam_read_header .
 For a static link, put
 .B libretroimage.a
 on the link line.

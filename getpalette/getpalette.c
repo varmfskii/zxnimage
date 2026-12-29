@@ -3,6 +3,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef USE_NETPBM
+#include <pnm.h>
+#endif
 
 #define BITS 8
 #define VERSION "2.00.00"
@@ -37,7 +40,9 @@ int main(int argc, char *argv[]) {
   bits=BITS;
   infile=stdin;
   outfile=stdout;
+#ifdef USE_NETPBM
   pnm_init(&argc, argv);
+#endif
   inpam=(struct pam *)calloc(sizeof(struct pam), 1);
   while((opt=getopt_long(argc, argv, opts, options, &ix))!=-1) {
     switch(opt) {
@@ -92,8 +97,12 @@ int main(int argc, char *argv[]) {
   set_verbose(verbose);
   if (verbose >= 1)
     fprintf(stderr, "getpalette: bits=%d\n", bits);
-  pnm_readpaminit(infile, inpam, sizeof(struct pam));
+  if (!inpam || pam_read_header(infile, inpam) != 0) {
+    fprintf(stderr, "Unable to read input image\n");
+    return 1;
+  }
   rgb=readrgb(inpam);
+  free(inpam);
   pal=rgb2pal(rgb, 1<<bits);
   free_rgb(rgb);
   writepal(pal, outfile);

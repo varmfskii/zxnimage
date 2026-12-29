@@ -1,5 +1,9 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include <getopt.h>
+#ifdef USE_NETPBM
+#include <pnm.h>
+#endif
 #include "pbmtoshr.h"
 
 #define VERSION "1.00.00"
@@ -33,7 +37,9 @@ int main(int argc, char *argv[]) {
 #endif
   in=stdin;
   out=stdout;
+#ifdef USE_NETPBM
   pnm_init(&argc, argv);
+#endif
   inpam=(struct pam *)calloc(sizeof(struct pam), 1);
   while((opt=getopt_long(argc, argv, opts, options, &ix))!=-1) {
     switch(opt) {
@@ -85,8 +91,12 @@ int main(int argc, char *argv[]) {
   set_verbose(verbose);
   if (verbose >= 1)
     fprintf(stderr, "pbmtoshr: double=%d\n", dbl);
-  pnm_readpaminit(in, inpam, sizeof(struct pam));
+  if (!inpam || pam_read_header(in, inpam) != 0) {
+    fprintf(stderr, "Unable to read input image\n");
+    return 1;
+  }
   bm=readbm(inpam);
+  free(inpam);
   if (!bm.dat) return 1;
   bmtoshr(bm, dbl, out);
   free_bm(bm);

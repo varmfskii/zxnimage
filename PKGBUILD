@@ -1,16 +1,17 @@
 pkgname=zxnimage
-pkgver=2.00.02
+pkgver=3.00.00
 pkgrel=1
-arch=('x86_64' 'aarch64' 'riscv64')
+arch=('x86_64' 'aarch64' 'riscv64' 'loong64')
 url=https://github.com/varmfskii/zxnimage
-pkgdesc='zxntools are a set of image tools to convert to and from ZX Spectrum Next image formats'
-license=('GPL')
-depends=('netpbm>=10.0.0')
+pkgdesc='Image tools for converting to and from ZX Spectrum Next formats'
+license=('GPL-3.0-or-later')
+depends=('netpbm')
 source=("zxnimage::git+https://github.com/varmfskii/zxnimage")
 md5sums=('SKIP')
 
 pkgver() {
-    grep -i "Version [0-9]" "$srcdir/$pkgname/README.md" | sed -e 's/^.*\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*.*\).*$/\1/'
+    cd "$pkgname"
+    sed -n 's/^Version \([0-9][0-9.]*\).*$/\1/p' README.md | head -n 1
 }
 
 build() {
@@ -20,7 +21,5 @@ build() {
 
 package() {
     cd "$srcdir/$pkgname"
-    make PREFIX="$pkgdir/usr/local" install
+    make PREFIX=/usr DESTDIR="$pkgdir" install
 }
-
-

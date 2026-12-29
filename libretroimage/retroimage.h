@@ -293,6 +293,9 @@ struct pam;
 bm_t new_bm(int x, int y);
 /* Read a PBM bitmap from an open PAM stream. Returns zeroed bm_t on error. */
 bm_t readbm(struct pam *in);
+/* Read a PBM, PGM, PPM or PAM header from fp and fill pam. Leaves fp at the
+ * first sample byte for raw formats. Returns 0 on success, -1 on error. */
+int pam_read_header(FILE *fp, struct pam *pam);
 /* Squared RGB distance between two colours. */
 int col_dist(rgba_t a, rgba_t b);
 /* Weighted distance between a gray byte and a colour. */

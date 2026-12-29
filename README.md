@@ -78,22 +78,41 @@ The output file will be one of:
 3. second unused command line option
 4. standard output
 
-## Binaries
+## Binaries and releases
 
-Binaries are currently provided for Raspbian and Ubuntu x86-64 which
-should work on any Linux distro that has the appropriate version of
-libnetpbm and can handle the appropriate architecture armhf (armv6) or
-x86-64.
+Release archives are built by GitHub Actions for these targets:
+
+- Linux x86-64 (static)
+- Linux arm64 / aarch64 (static)
+- Linux armhf / ARM32, built for ARMv6 hard-float (static; runs on Debian armhf and Raspberry Pi)
+- Linux riscv64 (static)
+- Linux loongarch64 (static)
+- Windows x86-64 and ARM64 (zip with `.exe` files)
+- macOS x86-64 and Apple Silicon / arm64
+
+Each archive contains `bin`, `lib`, `include`, `share/man/man1`,
+`share/man/man3`, `README.md` and `LICENSE`. The release archives use the
+built-in PBM/PGM/PPM/PAM reader and do not need netpbm at run time. Package
+builds on Arch and Debian use the system netpbm dependency.
+
+macOS PowerPC binaries need Apple's PowerPC SDK and a cross toolchain such as
+osxcross. The SDK is not redistributable, so it is not part of the automatic
+release build. On a PowerPC Mac, build from source with `make`.
 
 ## Building
 
-1. Install libnetpbm and its headers for your platform
-2. run "make"
+The tools need a C99 compiler, make and libm, and optionally netpbm. `make`
+uses system netpbm when its headers and library are found; otherwise it uses
+the built-in reader in libretroimage. Set `USE_NETPBM=0` to force the built-in
+reader, or `USE_NETPBM=1` to require netpbm. PBM, PGM, PPM and PAM input is
+supported in both modes.
 
-The Makefiles ask `netpbm-config` for the compiler and linker flags. If
-`netpbm-config` is not available, they look for `pam.h` in the common system
-include directories (for example `/usr/include/netpbm/pam.h`). The headers in
-the `include` directory are used as a fallback.
+Run `make` to build all tools and libraries. Run `make test` to run the tests.
+
+Install with `make install PREFIX=/usr/local`. To stage a package, set
+`DESTDIR`, for example `make install PREFIX=/usr DESTDIR=/tmp/stage`.
+
+See `DEPLOYMENT.md` for cross-build commands and release steps.
 
 ## Suggestions etc.
 
