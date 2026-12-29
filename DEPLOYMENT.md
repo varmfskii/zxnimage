@@ -68,12 +68,73 @@ PPC_CC=powerpc-apple-darwin9-clang PPC_AR=powerpc-apple-darwin9-ar \
 
 The cross build skips tests because the host cannot run PowerPC binaries.
 
+Release archives are untracked files in `dist/`. Do not commit them. Add
+them to a release by hand.
+
 Because the GitHub workflow cannot reach the PowerPC Mac, add the PowerPC
 archive to the release by hand after building it:
 
 ```sh
 gh release upload v3.00.00 dist/zxnimage-3.00.00-macos-ppc.tar.gz
 ```
+
+## C89, C99 and big-endian systems
+
+IRIX, SunOS and Solaris are not in the build matrix yet. The code currently
+needs C99 with GNU extensions, and the Makefiles pass `-std=gnu99`. A C89
+compiler will reject many parts of the code:
+
+- declarations inside `for` loops (about 520 places) and mixed declarations
+  after statements (about 280 places)
+- compound literals and designated initializers (`(rgba_t){.p = {...}}`)
+- the anonymous union in `rgb_t` in `retroimage.h`
+- `<stdint.h>`, `snprintf`, `isfinite`, `cbrt`, `long long`, `ULL` constants,
+  `strdup`, `getopt.h` and `%zu`
+- `//` comments in a few tools
+
+GCC in GNU89 mode accepts all of these except loop declarations and `//`
+comments. A strict vendor C89 compiler will reject more. Each target machine
+has a recent GCC installed, so build with GCC and do not use the vendor C
+compiler. The likely GCC versions are:
+
+| Machine | GCC | `-std=gnu99` | Notes |
+| --- | --- | --- | --- |
+| IRIX 6.5.30 | 4.7.1 | Yes | C99 support is complete |
+| Solaris 10 | 3.4.x | Yes | C99 support is complete |
+| SunOS 4.1.4 | 2.9.5 | No | No C99 mode |
+
+IRIX and Solaris can use `-std=gnu99` as the Makefiles already pass it.
+Port these two first. SunOS 4.1.4 is the lowest priority and is unlikely to
+have users. GCC 2.9.5 on SunOS 4.1.4 has no C99 mode. It does not accept
+compound literals, designated initializers or loop declarations. SunOS
+4.1.4 needs a C89 cleanup before it can build, so do it last, or only if
+someone asks. GCC 3.4.x accepts the anonymous union in `rgb_t` as a GNU
+extension in `gnu99` mode.
+
+The data formats use byte arrays. The old palette endianness bug is fixed. The
+packed `.rgba` word is used for whole-pixel copies and verbose hex printing
+only, so it does not change the output on big-endian systems.
+
+The machines are likely IRIX 6.5.30 (MIPS), SunOS 4.1.4 (SPARC) and Solaris
+10 (SPARC). All three are big-endian.
+
+- IRIX 6.5.30: use GCC 4.7.1 with `-std=gnu99`. Do not try MIPSpro `cc`
+  first. First priority.
+- Solaris 10: use GCC 3.4.x with `-std=gnu99`, not Sun Studio `cc`.
+  Second priority.
+- SunOS 4.1.4: GCC 2.9.5 is C89 only. It also needs the C89 cleanup listed
+  above. Lowest priority; port only on request.
+
+GCC uses the system C library on these machines. `getopt_long` and
+`<getopt.h>` come from GNU libc, not from GCC, so they may still be missing.
+`strdup` is POSIX and should be present. The C99 math functions `isfinite`
+and `cbrt` also come from the system C library. GCC can often supply
+`isfinite` as a built-in, but an old libm on SunOS 4.1.4 or IRIX may lack
+`cbrt`. Check the linker output for these symbols.
+
+Before a port, record `uname -a`, the compiler path and version
+(`gcc --version`), whether `-std=gnu99` works, and `make` version on each
+machine.
 
 ## Cutting a release
 
