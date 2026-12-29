@@ -107,7 +107,6 @@ static void test_color_and_names(void)
     CHECK(dither_classify("floyd-steinberg") == 2 && dither_classify("riemersma") == 2,
           "classify multicolor");
     CHECK(dither_classify("none") == 0, "classify none");
-    CHECK(dither_is_legacy("atkinson") && !dither_is_legacy("jarvis"), "legacy check");
 
     rgba_t pal16[16];
     classic_16_palette(pal16, (rgba_t){.p = {42, 42, 42, 255}});
@@ -207,23 +206,11 @@ static void test_palette_builders(void)
     image_free(&img);
 }
 
-static void test_palette_legacy_and_flat(void)
+static void test_palette_flat(void)
 {
     rgb_t img = make_picture(256, 192, 3);
     zxn_palette_options_t opt;
-    zxn_palette_options_default(&opt);
-    opt.method = ZXN_METHOD_LEGACY;
-    opt.dither = "none";
-    opt.size = 16;
     zxn_palette_result_t res;
-    CHECK(zxn_choose_palette(&img, &opt, &res) == 0, "legacy none choose");
-    CHECK(strcmp(res.method, "legacy") == 0 && res.palette.l == 16, "legacy method result");
-    for (int i = 0; i < 16; i++) CHECK(valid_grid_color(res.palette.dat[i], 9), "legacy 9bit valid");
-    zxn_palette_result_free(&res);
-    opt.dither = "bayer"; opt.bits = 8;
-    CHECK(zxn_choose_palette(&img, &opt, &res) == 0 && res.palette.l == 16, "legacy bayer 8bit");
-    for (int i = 0; i < 16; i++) CHECK(valid_grid_color(res.palette.dat[i], 8), "legacy 8bit valid");
-    zxn_palette_result_free(&res);
 
     rgb_t flat = make_flat(64, 64, 200);
     zxn_palette_options_default(&opt);
@@ -270,17 +257,6 @@ static void test_banks(void)
     CHECK(zxn_choose_palette(&img, &opt, &res) == 0, "banks mlt no assign");
     CHECK(res.attributes == NULL && res.attr_rows == 0 && res.ink_bank.l == 16 && res.paper_bank.l == 16,
           "bank no assign");
-    zxn_palette_result_free(&res);
-
-    /* legacy banks */
-    zxn_palette_options_default(&opt);
-    opt.ulanext_mask = 0x07;
-    opt.method = ZXN_METHOD_LEGACY;
-    opt.assign = 0;
-    CHECK(zxn_choose_palette(&img, &opt, &res) == 0, "legacy banks 07");
-    CHECK(strcmp(res.method, "legacy") == 0 && res.ink_bank.l == 8 && res.paper_bank.l == 32, "legacy bank sizes");
-    for (int i = 0; i < res.ink_bank.l; i++) CHECK(valid_grid_color(res.ink_bank.dat[i], 9), "legacy ink valid");
-    for (int i = 0; i < res.paper_bank.l; i++) CHECK(valid_grid_color(res.paper_bank.dat[i], 9), "legacy paper valid");
     zxn_palette_result_free(&res);
 
     /* FF tier, shortlist for speed */
@@ -382,14 +358,13 @@ static void test_attrs_and_shr(void)
     image_free(&img);
 }
 
-static void test_dither_legacy_and_new(void)
+static void test_dither(void)
 {
     rgb_t img = make_picture(256, 192, 13);
     rgba_t pal[16];
     zxn_palette_options_t opt;
     zxn_palette_options_default(&opt);
     opt.size = 16;
-    opt.method = ZXN_METHOD_LEGACY;
     opt.dither = "none";
     zxn_palette_result_t res;
     CHECK(zxn_choose_palette(&img, &opt, &res) == 0, "palette for dither");
@@ -398,55 +373,11 @@ static void test_dither_legacy_and_new(void)
 
     uint8_t *idx = malloc(256 * 192);
     rgb_t prev;
-    CHECK(legacy_dither_indexed(&img, pal, 16, "none", 128.0, idx, &prev) == 0, "legacy indexed none");
-    for (int i = 0; i < 256 * 192; i++) {
-        if (idx[i] >= 16 || !rgb_eq(prev.dat[0][i], pal[idx[i]])) { CHECK(0, "legacy indexed map"); break; }
-    }
-    image_free(&prev);
-    CHECK(legacy_dither_indexed(&img, pal, 16, "b", 128.0, idx, NULL) == 0, "legacy indexed bayer");
-    CHECK(legacy_dither_indexed(&img, pal, 16, "fs", 128.0, idx, NULL) == 0, "legacy indexed fs");
-    CHECK(legacy_dither_indexed(&img, pal, 16, "a", 128.0, idx, NULL) == 0, "legacy indexed atkinson");
-    CHECK(legacy_dither_indexed(&img, pal, 16, "b", -1.0, idx, NULL) != 0,
-          "legacy negative clamp rejected");
-    CHECK(legacy_dither_indexed(&img, pal, 16, "b", NAN, idx, NULL) != 0,
-          "legacy NaN clamp rejected");
-    rgb_t badprev = {0};
-    CHECK(legacy_dither_indexed(&img, pal, 16, "nope", 128.0, idx, &badprev) != 0 &&
-          badprev.dat == NULL, "legacy bad mode keeps preview empty");
-
-    uint8_t packed[256 / 2 * 192], nib[256 * 192];
-    CHECK(legacy_dither_nibble(&img, pal, 16, "bayer", 128.0, packed, nib, &prev) == 0,
-          "legacy nibble");
-    for (int i = 0; i < 256 / 2 * 192; i++) {
-        uint8_t b = packed[i];
-        if ((b >> 4) >= 16 || (b & 15) >= 16) { CHECK(0, "legacy nibble range"); break; }
-    }
-    image_free(&prev);
-
     zxn_attr_ctx_t ctx;
     CHECK(attr_ctx_init(&ctx) == 0, "attr ctx init");
-    uint8_t attrs[192 * 32], scan[192 * 32], bgrid[24 * 32 * 8], bgrid2[24 * 32 * 8];
-    CHECK(choose_attributes(&img, &ctx, 0, attrs) == 24, "choose attrs");
-    CHECK(expand_attributes(attrs, 24, 0, scan) == 0, "expand attrs");
-    CHECK(legacy_dither_ordered_bayer(&img, scan, &ctx, 1, bgrid, &prev) == 0,
-          "legacy ordered bayer");
-    CHECK(prev.x == 256 && prev.y == 192, "legacy ordered preview");
-    image_free(&prev);
-    CHECK(legacy_dither_ordered_bayer(&img, scan, &ctx, 0, bgrid2, NULL) == 0,
-          "legacy ordered none");
-    CHECK(legacy_dither_diffusion(&img, scan, &ctx, "fs", 128.0, bgrid2, &prev) == 0,
-          "legacy error diffusion");
-    image_free(&prev);
+    uint8_t attrs[192 * 32], scan[192 * 32], bgrid[24 * 32 * 8];
 
-    rgb_t wide = make_picture(512, 192, 17);
-    uint8_t shr_bits[12288];
-    CHECK(legacy_dither_shr(&wide, pal[0], pal[15], "bayer", 128.0, shr_bits, &prev) == 0,
-          "legacy shr");
-    CHECK(prev.x == 512 && prev.y == 192, "legacy shr preview");
-    image_free(&prev);
-    image_free(&wide);
-
-    /* new engine: every algorithm runs and is deterministic */
+    /* engine: every algorithm runs and is deterministic */
     static const char *algos[] = {
         "none", "bayer2", "bayer4", "bayer8", "bayer16", "halftone4", "bluenoise", "noise",
         "floyd-steinberg", "jarvis", "stucki", "burkes", "sierra", "sierra2",
@@ -574,7 +505,7 @@ static void test_dither_legacy_and_new(void)
     image_free(&prev);
     free(packed2);
     free(nib2);
-    wide = make_picture(512, 192, 23);
+    rgb_t wide = make_picture(512, 192, 23);
     uint8_t sbits[12288];
     CHECK(dither_shr_two_color(&wide, bw[0], bw[1], &dopt, sbits, &prev) == 0, "new adapter shr");
     CHECK(prev.dat[0][0].p[R] == 0 || prev.dat[0][0].p[R] == 255, "shr preview two colours");
@@ -763,10 +694,10 @@ int main(void)
 {
     test_color_and_names();
     test_palette_builders();
-    test_palette_legacy_and_flat();
+    test_palette_flat();
     test_banks();
     test_attrs_and_shr();
-    test_dither_legacy_and_new();
+    test_dither();
     test_packing();
     test_image_io();
     printf("%d checks, %d failures\n", checks, failures);

@@ -23,7 +23,13 @@ int prepare_attr_palette(const rgb_t *img, const conv_cfg_t *cfg,
             return -1;
         sel->ink_n = n_ink;
         sel->paper_n = n_paper;
+        if (get_verbose() >= 1)
+            fprintf(stderr, "%s: ULANext mask=0x%02X, %d ink colours, %d paper colours\n",
+                    g_prog, mask, n_ink, n_paper);
         if (ext->n > 0) {
+            if (get_verbose() >= 1)
+                fprintf(stderr, "%s: ULANext palette: external palette, %d colours\n",
+                        g_prog, ext->n);
             if (mask == 0xFF) {
                 int nb = ext->n < 256 ? ext->n : 256;
                 for (int i = 0; i < 256; i++)
@@ -64,10 +70,16 @@ int prepare_attr_palette(const rgb_t *img, const conv_cfg_t *cfg,
             popt.assign = cfg->pal_assign;
             popt.bank_weight_power = cfg->pal_bank_weight_power;
             popt.bank_min_share = cfg->pal_bank_min_share;
+            if (get_verbose() >= 1)
+                fprintf(stderr, "%s: ULANext palette method: %s\n", g_prog,
+                        zxn_palette_resolve_method(&popt) ?
+                        zxn_palette_resolve_method(&popt) : "?");
             zxn_palette_result_t res;
             memset(&res, 0, sizeof(res));
             if (zxn_choose_palette(img, &popt, &res) != 0)
                 return -1;
+            if (get_verbose() >= 1 && res.note[0])
+                fprintf(stderr, "%s: palette note: %s\n", g_prog, res.note);
             int in = res.ink_bank.l < n_ink ? res.ink_bank.l : n_ink;
             int pn = res.paper_bank.l < n_paper ? res.paper_bank.l : n_paper;
             if (in < 1)
@@ -104,6 +116,9 @@ int prepare_attr_palette(const rgb_t *img, const conv_cfg_t *cfg,
         ctx->paper_bank.l = sel->paper_n;
     } else if (cfg->ulaplus) {
         int base = 64;
+        if (get_verbose() >= 1)
+            fprintf(stderr, "%s: ULAplus palette: %s\n", g_prog,
+                    ext->n > 0 ? "external palette" : "generated");
         if (ext->n > 0) {
             for (int i = 0; i < 64; i++)
                 sel->pal[i] = quantize_8bit(ext->pal[i % ext->n]);
@@ -118,10 +133,16 @@ int prepare_attr_palette(const rgb_t *img, const conv_cfg_t *cfg,
             popt.metric = cfg->pal_metric;
             popt.weight_power = cfg->pal_weight_power;
             popt.seed = cfg->pal_seed;
+            if (get_verbose() >= 1)
+                fprintf(stderr, "%s: ULAplus palette method: %s\n", g_prog,
+                        zxn_palette_resolve_method(&popt) ?
+                        zxn_palette_resolve_method(&popt) : "?");
             zxn_palette_result_t res;
             memset(&res, 0, sizeof(res));
             if (zxn_choose_palette(img, &popt, &res) != 0)
                 return -1;
+            if (get_verbose() >= 1 && res.note[0])
+                fprintf(stderr, "%s: palette note: %s\n", g_prog, res.note);
             int rn = res.palette.l;
             if (rn < 1)
                 rn = 1;

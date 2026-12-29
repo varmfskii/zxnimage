@@ -56,7 +56,7 @@ int decode_indexed_payload(const uint8_t *payload, size_t payload_len,
                                   rgb_t *img_out);
 int decode_next(const uint8_t *data, size_t len, const conv_cfg_t *cfg,
                        rgb_t *img_out, rgba_t *pal_out, int *pal_n);
-int prep_image(const rgb_t *src, int w, int h, int aw, int ah,
+int prep_image(const rgb_t *src, int w, int h, int skip_lines,
                       rgb_t *out);
 int setup_dither(const conv_cfg_t *cfg, const char *canon,
                         zxn_dither_options_t *dopt);
@@ -71,18 +71,18 @@ int choose_indexed_palette(const rgb_t *img, const conv_cfg_t *cfg,
 void save_preview(const conv_cfg_t *cfg, rgb_t *preview,
                          int *preview_live, int *rc);
 int encode_attributes(const rgb_t *img, const conv_cfg_t *cfg,
-                             const ext_pal_t *ext, const char *canon,
-                             int use_new, const zxn_dither_options_t *dopt,
+                             const ext_pal_t *ext,
+                             const zxn_dither_options_t *dopt,
                              uint8_t **out, size_t *out_len,
                              rgba_t *pal_out, int *pal_n);
 int encode_shr(const rgb_t *img, const conv_cfg_t *cfg,
-                      const ext_pal_t *ext, const char *canon,
-                      int use_new, const zxn_dither_options_t *dopt,
+                      const ext_pal_t *ext,
+                      const zxn_dither_options_t *dopt,
                       uint8_t **out, size_t *out_len,
                       rgba_t *pal_out, int *pal_n);
 int encode_indexed(const rgb_t *img, const conv_cfg_t *cfg,
-                          const ext_pal_t *ext, const char *canon,
-                          int use_new, const zxn_dither_options_t *dopt,
+                          const ext_pal_t *ext,
+                          const zxn_dither_options_t *dopt,
                           uint8_t **out, size_t *out_len,
                           rgba_t *pal_out, int *pal_n);
 int parse_text_palette(const uint8_t *buf, size_t len, rgba_t *out,

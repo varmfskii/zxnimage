@@ -26,7 +26,7 @@ int main(int argc, char *argv[]) {
   int dbl=0;
   
 #ifdef DEBUG
-  verbose=2;
+  verbose=1;
 #else
   verbose=0;
 #endif
@@ -80,6 +80,8 @@ int main(int argc, char *argv[]) {
     optind++;
   }
   set_verbose(verbose);
+  if (verbose >= 1)
+    fprintf(stderr, "shrtopbm: double=%d\n", dbl);
   bm=shrtobm(in, dbl);
   if (!bm.dat) return 1;
   writebm(bm, out);

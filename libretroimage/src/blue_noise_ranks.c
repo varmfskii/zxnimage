@@ -8,6 +8,13 @@
 
 int blue_noise_ranks(int n, double sigma, uint32_t seed, int *out)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "blue_noise_ranks(n=%d, sigma=%g, seed=%u, out=%p)\n",
+                n,
+                sigma,
+                seed,
+                (const void *)out);
     if (!out || n < 1 || (long long)n * n > INT_MAX || !isfinite(sigma) || sigma <= 0.0)
         return -1;
     int total = n * n;

@@ -8,6 +8,15 @@ int dither_attribute_cells(const rgb_t *img,
                                const zxn_dither_options_t *opt,
                                uint8_t *bitmap_grid_out, rgb_t *preview_out)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "dither_attribute_cells(img=%p, attr_scanlines_192x32=%p, ctx=%p, opt=%p, bitmap_grid_out=%p, preview_out=%p)\n",
+                (const void *)img,
+                (const void *)attr_scanlines_192x32,
+                (const void *)ctx,
+                (const void *)opt,
+                (const void *)bitmap_grid_out,
+                (const void *)preview_out);
     if (!img || !img->dat || !attr_scanlines_192x32 || !ctx || !opt ||
         !bitmap_grid_out || img->x != 256 || img->y != 192)
         return -1;

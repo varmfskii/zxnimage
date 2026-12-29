@@ -7,6 +7,13 @@
 uint8_t choose_shr_colors(const rgb_t *img, const zxn_attr_ctx_t *ctx,
                                   rgba_t *c_paper, rgba_t *c_ink)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "choose_shr_colors(img=%p, ctx=%p, c_paper=%p, c_ink=%p)\n",
+                (const void *)img,
+                (const void *)ctx,
+                (const void *)c_paper,
+                (const void *)c_ink);
     if (!img || !img->dat || !ctx || !c_paper || !c_ink || img->x != 512 || img->y != 192)
         return 0x38;
     *c_paper = (rgba_t){.p = {215, 215, 215, 255}};

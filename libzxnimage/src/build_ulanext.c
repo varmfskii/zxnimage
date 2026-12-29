@@ -5,6 +5,17 @@ int build_ulanext(uint8_t mask, const rgba_t *ink_bank, int ink_n,
                                 const rgba_t *paper_bank, int paper_n,
                                 int bits, uint8_t *out, size_t *out_len)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "build_ulanext(mask=%u, ink_bank=%p, ink_n=%d, paper_bank=%p, paper_n=%d, bits=%d, out=%p, out_len=%p)\n",
+                (unsigned)mask,
+                (const void *)ink_bank,
+                ink_n,
+                (const void *)paper_bank,
+                paper_n,
+                bits,
+                (const void *)out,
+                (const void *)out_len);
     int n_ink, n_pap;
     if (!out || ulanext_tier(mask, &n_ink, &n_pap) != 0)
         return -1;

@@ -7,6 +7,13 @@
 void decode_attribute_colors(uint8_t attr_byte, const zxn_attr_ctx_t *ctx,
                                  rgba_t *ink, rgba_t *paper)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "decode_attribute_colors(attr_byte=%u, ctx=%p, ink=%p, paper=%p)\n",
+                (unsigned)attr_byte,
+                (const void *)ctx,
+                (const void *)ink,
+                (const void *)paper);
     rgba_t ci = {.p = {0, 0, 0, 255}}, cp = {.p = {0, 0, 0, 255}};
     rgba_t black = {.p = {0, 0, 0, 255}};
     if (ctx) {

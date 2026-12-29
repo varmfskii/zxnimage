@@ -4,7 +4,6 @@
 static const char *retro_method_name(retro_method_t m)
 {
     switch (m) {
-    case RETRO_METHOD_LEGACY: return "legacy";
     case RETRO_METHOD_KMEANS: return "kmeans";
     case RETRO_METHOD_CUBE: return "cube";
     case RETRO_METHOD_GRID: return "grid";
@@ -14,13 +13,14 @@ static const char *retro_method_name(retro_method_t m)
 
 static int retro_method_valid_simple(retro_method_t m)
 {
-    return m == RETRO_METHOD_AUTO || m == RETRO_METHOD_LEGACY ||
-           m == RETRO_METHOD_KMEANS || m == RETRO_METHOD_CUBE ||
-           m == RETRO_METHOD_GRID;
+    return m == RETRO_METHOD_AUTO || m == RETRO_METHOD_KMEANS ||
+           m == RETRO_METHOD_CUBE || m == RETRO_METHOD_GRID;
 }
 
 const char *palette_resolve_method(const retro_palette_options_t *opt)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr, "palette_resolve_method(opt=%p)\n", (const void *)opt);
     const char *d;
     if (!opt)
         return NULL;

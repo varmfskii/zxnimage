@@ -5,6 +5,12 @@
 
 int resolve_ulanext_mask(int ink_colors, int paper_colors, uint8_t *mask)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "resolve_ulanext_mask(ink_colors=%d, paper_colors=%d, mask=%p)\n",
+                ink_colors,
+                paper_colors,
+                (const void *)mask);
     if (!mask)
         return -1;
     if (ink_colors >= 0 && paper_colors >= 0)

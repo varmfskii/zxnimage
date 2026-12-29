@@ -6,6 +6,17 @@ int dither_cells(const rgb_t *img, const rgba_t *cell_ink,
                        const retro_dither_options_t *opt,
                        uint8_t *mask_out, rgb_t *preview_out)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "dither_cells(img=%p, cell_ink=%p, cell_paper=%p, cell_w=%d, cell_h=%d, opt=%p, mask_out=%p, preview_out=%p)\n",
+                (const void *)img,
+                (const void *)cell_ink,
+                (const void *)cell_paper,
+                cell_w,
+                cell_h,
+                (const void *)opt,
+                (const void *)mask_out,
+                (const void *)preview_out);
     int cols;
     size_t total;
     rgba_t *ink, *paper;

@@ -74,7 +74,6 @@ void classic_16_palette(rgba_t out[16], rgba_t bright_black);
 /* Palette or bank building method. AUTO selects a method from the options. */
 typedef enum {
     ZXN_METHOD_AUTO = 0,
-    ZXN_METHOD_LEGACY,
     ZXN_METHOD_KMEANS,
     ZXN_METHOD_CUBE,
     ZXN_METHOD_GRID,
@@ -126,7 +125,7 @@ typedef struct {
 } zxn_palette_result_t;
 
 /* Validate options and resolve the technique that will run.
- * Returns a static method name ("grid", "kmeans", "cube", "legacy",
+ * Returns a static method name ("grid", "kmeans", "cube",
  * "pair", "pixel", "independent", "paper") or NULL if the options are invalid. */
 const char *zxn_palette_resolve_method(const zxn_palette_options_t *opt);
 
@@ -194,22 +193,6 @@ int find_best_pairs(const rgb_t *helper_9bit, int mode_8x1,
  * returns the hires attr byte (0x38 on error). */
 uint8_t choose_shr_colors(const rgb_t *img, const zxn_attr_ctx_t *ctx,
                                   rgba_t *c_paper, rgba_t *c_ink);
-
-/* ------------------------------------------------------- legacy dithering */
-
-/* Ordered or two-colour dither using 192x32 scanline attributes.
- * bitmap_grid_out receives 24*32*8 bytes (one byte per cell row). */
-int legacy_dither_ordered_bayer(const rgb_t *img,
-                                    const uint8_t *attr_scanlines_192x32,
-                                    const zxn_attr_ctx_t *ctx, int use_bayer,
-                                    uint8_t *bitmap_grid_out, rgb_t *preview_out);
-/* Error-diffusion dither using 192x32 scanline attributes.
- * bitmap_grid_out receives 24*32*8 bytes (one byte per cell row). */
-int legacy_dither_diffusion(const rgb_t *img,
-                                      const uint8_t *attr_scanlines_192x32,
-                                      const zxn_attr_ctx_t *ctx, const char *kernel,
-                                      double error_clamp,
-                                      uint8_t *bitmap_grid_out, rgb_t *preview_out);
 
 /* ------------------------------------------------------ ZX attribute dither */
 

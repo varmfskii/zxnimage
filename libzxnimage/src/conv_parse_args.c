@@ -7,14 +7,21 @@
 
 int conv_parse_args(int argc, char **argv, conv_cfg_t *cfg,
                     const conv_cmd_t *cmd) {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "conv_parse_args(argc=%d, argv=%p, cfg=%p, cmd=%p)\n",
+                argc,
+                (const void *)argv,
+                (const void *)cfg,
+                (const void *)cmd);
     enum {
         OPT_PAL_METHOD = 1000, OPT_ULANEXT_METHOD,
         OPT_PAL_METRIC, OPT_PAL_BETA, OPT_PAL_WEIGHT_POWER, OPT_PAL_SEED,
         OPT_PAL_PIXEL_ITERS, OPT_PAL_PAPER_SHORTLIST, OPT_NO_PAPER_EXHAUSTIVE,
         OPT_NO_PAL_ASSIGN, OPT_PAL_BANK_WEIGHT_POWER, OPT_PAL_BANK_MIN_SHARE,
-        OPT_PERCEPTUAL, OPT_DITHER_ENGINE, OPT_DITHER_GAMMA,
+        OPT_PERCEPTUAL, OPT_DITHER_GAMMA,
         OPT_DITHER_STRENGTH, OPT_DITHER_CLAMP, OPT_DITHER_SEED,
-        OPT_PAL_BITS, OPT_NO_PAL_APPEND, OPT_NO_NXI_PAL_PREFIX
+        OPT_PAL_BITS, OPT_NO_PAL_APPEND, OPT_NO_NXI_PAL_PREFIX, OPT_DOUBLE
     };
     static const struct option long_opts[] = {
         {"output", required_argument, NULL, 'o'},
@@ -24,12 +31,12 @@ int conv_parse_args(int argc, char **argv, conv_cfg_t *cfg,
         {"256x192", no_argument, NULL, '2'},
         {"320x256", no_argument, NULL, '3'},
         {"640x256", no_argument, NULL, '6'},
+        {"double", no_argument, NULL, OPT_DOUBLE},
         {"no-pal-append", no_argument, NULL, OPT_NO_PAL_APPEND},
         {"no-nxi-pal-prefix", no_argument, NULL, OPT_NO_NXI_PAL_PREFIX},
         {"dither", required_argument, NULL, 'D'},
         {"bayer-size", required_argument, NULL, 'b'},
         {"err-clamp", required_argument, NULL, 'c'},
-        {"dither-engine", required_argument, NULL, OPT_DITHER_ENGINE},
         {"dither-gamma", no_argument, NULL, OPT_DITHER_GAMMA},
         {"dither-strength", required_argument, NULL, OPT_DITHER_STRENGTH},
         {"dither-clamp", required_argument, NULL, OPT_DITHER_CLAMP},
@@ -89,10 +96,15 @@ int conv_parse_args(int argc, char **argv, conv_cfg_t *cfg,
         case 'p': cfg->pal_in_path = optarg; break;
         case 'P': cfg->pal_out_path = optarg; break;
         case '2':
-            if (!(allowed & CONV_OPT_SL2_RES))
-                return reject_option(cmd, namebuf);
-            cfg->sl2_res = 0;
-            break;
+            if (allowed & CONV_OPT_SL2_RES) {
+                cfg->sl2_res = 0;
+                break;
+            }
+            if (allowed & CONV_OPT_DOUBLE) {
+                cfg->double_y = 1;
+                break;
+            }
+            return reject_option(cmd, namebuf);
         case '3':
             if (!(allowed & CONV_OPT_SL2_RES))
                 return reject_option(cmd, namebuf);
@@ -112,6 +124,11 @@ int conv_parse_args(int argc, char **argv, conv_cfg_t *cfg,
             if (!(allowed & CONV_OPT_NXI_PREFIX))
                 return reject_option(cmd, namebuf);
             cfg->nxi_pal_prefix = 0;
+            break;
+        case OPT_DOUBLE:
+            if (!(allowed & CONV_OPT_DOUBLE))
+                return reject_option(cmd, namebuf);
+            cfg->double_y = 1;
             break;
         case 'I':
             if (!(allowed & CONV_OPT_ENCODE))
@@ -185,17 +202,6 @@ int conv_parse_args(int argc, char **argv, conv_cfg_t *cfg,
             }
             cfg->err_clamp = (unsigned)ltemp;
             cfg->err_clamp_set = 1;
-            break;
-        case OPT_DITHER_ENGINE:
-            if (!(allowed & CONV_OPT_ENCODE))
-                return reject_option(cmd, namebuf);
-            if (strcmp(optarg, "auto") == 0) cfg->dither_engine = 0;
-            else if (strcmp(optarg, "legacy") == 0) cfg->dither_engine = 1;
-            else if (strcmp(optarg, "new") == 0) cfg->dither_engine = 2;
-            else {
-                fprintf(stderr, "Unknown dither engine '%s'\n", optarg);
-                return -1;
-            }
             break;
         case OPT_DITHER_GAMMA:
             if (!(allowed & CONV_OPT_ENCODE))
@@ -392,9 +398,8 @@ int conv_parse_args(int argc, char **argv, conv_cfg_t *cfg,
         }
     }
 
-    if (cfg->dither_engine == 1 && !dither_is_legacy(cfg->dither_name)) {
-        fprintf(stderr, "Dither '%s' needs the new engine (use --dither-engine auto or new)\n",
-                cfg->dither_name);
+    if (cfg->double_y && cfg->fmt == FMT_SL2 && cfg->sl2_res != 2) {
+        fprintf(stderr, "%s: --double requires -6 (640x256)\n", cmd->name);
         return -1;
     }
     if (optind >= argc) {

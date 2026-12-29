@@ -5,6 +5,12 @@
 
 int ulanext_tier(uint8_t mask, int *n_ink, int *n_paper)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "ulanext_tier(mask=%u, n_ink=%p, n_paper=%p)\n",
+                (unsigned)mask,
+                (const void *)n_ink,
+                (const void *)n_paper);
     switch (mask) {
     case 0x01: if (n_ink) *n_ink = 2;   if (n_paper) *n_paper = 128; return 0;
     case 0x03: if (n_ink) *n_ink = 4;   if (n_paper) *n_paper = 64;  return 0;

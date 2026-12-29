@@ -3,8 +3,8 @@
 #include <string.h>
 
 int encode_indexed(const rgb_t *img, const conv_cfg_t *cfg,
-                          const ext_pal_t *ext, const char *canon,
-                          int use_new, const zxn_dither_options_t *dopt,
+                          const ext_pal_t *ext,
+                          const zxn_dither_options_t *dopt,
                           uint8_t **out, size_t *out_len,
                           rgba_t *pal_out, int *pal_n) {
     int w = img->x, h = img->y;
@@ -29,11 +29,7 @@ int encode_indexed(const rgb_t *img, const conv_cfg_t *cfg,
             free(nib);
             return -1;
         }
-        if (use_new)
-            rc = dither_nibble_packed(img, pal, psize, dopt, packed, nib, pv);
-        else
-            rc = legacy_dither_nibble(img, pal, psize, canon,
-                                          (double)cfg->err_clamp, packed, nib, pv);
+        rc = dither_nibble_packed(img, pal, psize, dopt, packed, nib, pv);
         if (rc == 0) {
             if (cfg->fmt == FMT_SL2 && cfg->sl2_res == 2) {
                 payload_len = 81920;
@@ -55,11 +51,7 @@ int encode_indexed(const rgb_t *img, const conv_cfg_t *cfg,
         uint8_t *indices = malloc((size_t)w * (size_t)h);
         if (!indices)
             return -1;
-        if (use_new)
-            rc = dither_indexed_8bit(img, pal, psize, dopt, indices, pv);
-        else
-            rc = legacy_dither_indexed(img, pal, psize, canon,
-                                           (double)cfg->err_clamp, indices, pv);
+        rc = dither_indexed_8bit(img, pal, psize, dopt, indices, pv);
         if (rc == 0) {
             if (cfg->fmt == FMT_SL2 && cfg->sl2_res == 1) {
                 payload_len = 81920;

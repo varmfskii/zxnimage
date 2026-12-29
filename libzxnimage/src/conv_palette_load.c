@@ -4,6 +4,13 @@
 #include <string.h>
 
 int conv_palette_load(const char *path, rgba_t *out, int max, int *out_n) {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "conv_palette_load(path=%s, out=%p, max=%d, out_n=%p)\n",
+                path ? path : "(null)",
+                (const void *)out,
+                max,
+                (const void *)out_n);
     if (!path || !out || !out_n || max < 1)
 	return -1;
     FILE *fp = fopen(path, "rb");

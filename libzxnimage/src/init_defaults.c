@@ -15,7 +15,7 @@ void init_defaults(conv_cfg_t *cfg, const conv_cmd_t *cmd) {
     cfg->bayer_size = 4;
     cfg->err_clamp = 128;
     cfg->dither_strength = 1.0;
-    cfg->pal_method = ZXN_METHOD_LEGACY;
+    cfg->pal_method = ZXN_METHOD_AUTO;
     cfg->ulanext_method = ZXN_METHOD_AUTO;
     cfg->pal_metric = ZXN_METRIC_OKLAB;
     cfg->pal_beta = 0.25;
@@ -26,4 +26,7 @@ void init_defaults(conv_cfg_t *cfg, const conv_cmd_t *cmd) {
     cfg->pal_assign = 1;
     snprintf(cfg->dither_name, sizeof(cfg->dither_name), "bayer");
     cfg->prog = cmd->name;
+#ifdef DEBUG
+    cfg->verbose = 1;
+#endif
 }

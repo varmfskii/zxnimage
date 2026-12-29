@@ -7,6 +7,13 @@
 int expand_attributes(const uint8_t *attrs, int rows,
                                        int mode_8x1, uint8_t *out_192x32)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "expand_attributes(attrs=%p, rows=%d, mode_8x1=%d, out_192x32=%p)\n",
+                (const void *)attrs,
+                rows,
+                mode_8x1,
+                (const void *)out_192x32);
     if (!attrs || !out_192x32)
         return -1;
     if (mode_8x1) {

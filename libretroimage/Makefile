@@ -1,7 +1,11 @@
 CC ?= gcc
 PYTHON ?= python3
 PREFIX ?= /usr/local
+ifeq ($(DEBUG),1)
+CFLAGS ?= -O0 -g -DDEBUG -Wall -Wextra
+else
 CFLAGS ?= -O2 -Wall -Wextra
+endif
 override CFLAGS += -std=c99
 include ../netpbm.mk
 CPPFLAGS += $(NETPBM_CFLAGS) -I. -I../include

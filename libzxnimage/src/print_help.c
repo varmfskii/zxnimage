@@ -29,12 +29,11 @@ void print_help(FILE *fp, const conv_cmd_t *cmd) {
                 "  -N -B -F -J -S -A -O -R  Dither shortcuts\n"
                 "  -b, --bayer-size N       Bayer matrix size (2, 4, 8, 16)\n"
                 "  -c, --err-clamp VAL      Error clamp, 0-255 units\n"
-                "  --dither-engine MODE     auto (default), legacy or new\n"
                 "  --dither-gamma           New engine: mix in gamma-encoded sRGB\n"
                 "  --dither-strength X      New engine: threshold/diffusion strength\n"
                 "  --dither-clamp X         New engine: mixing-space error clamp\n"
                 "  --dither-seed N          New engine: random seed\n"
-                "  --pal-method METHOD      legacy (default), auto, kmeans or cube\n"
+                "  --pal-method METHOD      auto (default), kmeans or cube\n"
                 "  --pal-metric NAME        oklab (default), linear or rgb\n"
                 "  --pal-beta X             ULANext dither-noise weight (0.25)\n"
                 "  --pal-weight-power X     Palette weight exponent\n"
@@ -47,6 +46,12 @@ void print_help(FILE *fp, const conv_cmd_t *cmd) {
                 "  --pal-bank-min-share X     Banks/pair minority share (0.0)\n"
                 "  --perceptual             Use perceptual color matching\n");
     }
+    if (cmd->options & CONV_OPT_DOUBLE) {
+        if (cmd->fmt == FMT_SHR)
+            fprintf(fp, "  -2, --double             Skip every other input line\n");
+        else
+            fprintf(fp, "  --double                 Skip every other input line (640x256 only)\n");
+    }
     if (cmd->options & CONV_OPT_ULA) {
         fprintf(fp,
                 "\nULA options:\n"
@@ -54,7 +59,7 @@ void print_help(FILE *fp, const conv_cmd_t *cmd) {
                 "  -u, --ulanext            ULANext mode\n"
                 "  -i, --ink-colors N       ULANext ink color count\n"
                 "  -a, --pap-colors N       ULANext paper color count\n"
-                "  --ulanext-method M       auto (default), legacy, pair, pixel,\n"
+                "  --ulanext-method M       auto (default), pair, pixel,\n"
                 "                           independent or paper\n");
     }
     if (cmd->options & CONV_OPT_SL2_RES) {

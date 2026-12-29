@@ -99,7 +99,6 @@ typedef struct {
 } pick_pair_ctx_t;
 
 extern const char *const ORDERED[];
-extern const char *const LEGACY[];
 extern const nkernel_t NKERNELS[];
 extern const int BAYER8[8][8];
 
@@ -133,11 +132,6 @@ int dither_palette_impl(const rgb_t *img, const rgba_t *pal, int n,
 int dither_pairs_impl(const rgb_t *img, const rgba_t *ink_rgb,
                       const rgba_t *paper_rgb, const retro_dither_options_t *opt,
                       uint8_t *mask_out, rgb_t *preview_out);
-int clamp_int(int v, int lo, int hi);
-int get_legacy_kernel(const char *canon, const tap_t **taps, int *ntaps);
-int legacy_indexed_or_nibble(const rgb_t *img, const rgba_t *pal, int n,
-                             const char *mode, double error_clamp, int nibble,
-                             uint8_t *indices_out, rgb_t *preview_out);
 int ppm_token(FILE *fp, char *buf, size_t cap);
 int parse_int_token(const char *tok, int *out);
 int read_int_token(FILE *fp, int *out);

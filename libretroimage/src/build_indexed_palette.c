@@ -7,6 +7,13 @@
 
 int build_indexed_palette(const rgb_t *img, int size, rgba_t *out, int *out_n)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "build_indexed_palette(img=%p, size=%d, out=%p, out_n=%p)\n",
+                (const void *)img,
+                size,
+                (const void *)out,
+                (const void *)out_n);
     int count = size;
     mitem_t items[512];
     int order[512];

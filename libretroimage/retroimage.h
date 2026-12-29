@@ -40,7 +40,7 @@ typedef struct retro_version_t {
 } retro_version_t;
 
 extern const retro_version_t retro_image_version;
-const retro_version_t *version_info(void);
+const retro_version_t *retro_version_info(void);
 int libretroimagever(int print);
 
 #define R 0
@@ -101,7 +101,6 @@ typedef enum {
 /* Simple palette selection method. */
 typedef enum {
     RETRO_METHOD_AUTO = 0,
-    RETRO_METHOD_LEGACY,
     RETRO_METHOD_KMEANS,
     RETRO_METHOD_CUBE,
     RETRO_METHOD_GRID
@@ -159,8 +158,6 @@ int luma(rgba_t c);
 
 /* Canonical name for an algorithm name or alias, or NULL if unknown. */
 const char *dither_canonical(const char *name);
-/* Non-zero if the name is one of the original four legacy dithers. */
-int dither_is_legacy(const char *name);
 /* 0 = none, 1 = two-color (threshold), 2 = multicolor (error diffusion),
  * -1 = unknown name. */
 int dither_classify(const char *name);
@@ -210,7 +207,7 @@ int build_cube_palette(const rgb_t *img, int size, int bits,
 /* Fill opt with the default palette options. Does nothing if opt is NULL. */
 void palette_options_default(retro_palette_options_t *opt);
 /* Validate options and resolve the simple palette method. Returns a static
- * method name ("grid", "kmeans", "cube", "legacy") or NULL if invalid. */
+ * method name ("grid", "kmeans", "cube") or NULL if invalid. */
 const char *palette_resolve_method(const retro_palette_options_t *opt);
 /* Choose a simple palette for img. opt may be NULL for defaults. Returns 0 on
  * success, -1 on error. Call palette_result_free on success. */
@@ -281,34 +278,6 @@ int dither_shr_two_color(const rgb_t *img, rgba_t c_paper,
                                rgba_t c_ink, const retro_dither_options_t *opt,
                                uint8_t *linear_bitmap_out, rgb_t *preview_out);
 
-/* Legacy dithering. All take mode "none", "bayer", "floyd-steinberg" or
- * "atkinson" (aliases accepted) and error_clamp in 0..255 units. preview_out
- * may be NULL. Each returns 0 on success, -1 on error. */
-/* Dither to palette indices: indices_out receives w*h indices. */
-int legacy_dither_indexed(const rgb_t *img, const rgba_t *pal, int n,
-                                const char *mode, double error_clamp,
-                                uint8_t *indices_out, rgb_t *preview_out);
-/* Dither to nibbles: packed_out receives high-nibble-first bytes ((w/2)*h)
- * and nibbles_out receives w*h indices. */
-int legacy_dither_nibble(const rgb_t *img, const rgba_t *pal, int n,
-                               const char *mode, double error_clamp,
-                               uint8_t *packed_out, uint8_t *nibbles_out,
-                               rgb_t *preview_out);
-/* Dither a two-colour image to a linear bitmap: bitmap_out receives one bit
- * per pixel, row-major ((w/8)*h bytes; width must be a multiple of 8). */
-int legacy_dither_shr(const rgb_t *img, rgba_t c_paper, rgba_t c_ink,
-                            const char *mode, double error_clamp,
-                            uint8_t *bitmap_out, rgb_t *preview_out);
-/* Legacy attribute-cell dither: cell_ink and cell_paper hold one colour per
- * cell for cells of cell_w by cell_h pixels. mode is "none", "bayer",
- * "floyd-steinberg" or "atkinson" (aliases accepted). mask_out receives w*h
- * bytes set to 1 where ink is selected. preview_out may be NULL. Returns 0 on
- * success, -1 on error. */
-int legacy_dither_cells(const rgb_t *img, const rgba_t *cell_ink,
-                              const rgba_t *cell_paper, int cell_w, int cell_h,
-                              const char *mode, double error_clamp,
-                              uint8_t *mask_out, rgb_t *preview_out);
-
 /* ------------------------------------------------------------- packing */
 
 /* Pack a row-major nibble grid (w*h values 0..15, w even) into high-nibble-
@@ -328,7 +297,7 @@ bm_t readbm(struct pam *in);
 int col_dist(rgba_t a, rgba_t b);
 /* Weighted distance between a gray byte and a colour. */
 int col_distg(uint8_t a, rgba_t b);
-/* Return the legacy verbose level. */
+/* Return the verbose level. */
 int get_verbose(void);
 /* Allocate an indexed image of x by y pixels with a d-entry palette.
  * Returns zeroed ixed_t on failure. */
@@ -360,7 +329,7 @@ void free_ixed(ixed_t i);
 void free_pal(pal_t p);
 /* Free an RGB or grayscale image allocation. */
 void free_rgb(rgb_t r);
-/* Set the legacy verbose level. */
+/* Set the verbose level. */
 void set_verbose(int v);
 /* Print palette entries to out. */
 void showpal(pal_t pal, FILE *out);

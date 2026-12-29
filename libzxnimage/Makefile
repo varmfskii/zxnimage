@@ -1,7 +1,10 @@
 CC ?= gcc
-PYTHON ?= python3
 PREFIX ?= /usr/local
+ifeq ($(DEBUG),1)
+CFLAGS ?= -O0 -g -DDEBUG -Wall -Wextra
+else
 CFLAGS ?= -O2 -Wall -Wextra
+endif
 override CFLAGS += -std=c99
 include ../netpbm.mk
 CPPFLAGS += $(NETPBM_CFLAGS) -I. -I../include -I../libretroimage -Isrc
@@ -40,9 +43,6 @@ test: libretroimage libzxnimage.a tests/test_libzxnimage.c tests/test_palette_io
 	$(CC) $(CPPFLAGS) $(CFLAGS) -o build/test_legacy_api tests/test_legacy_api.c libzxnimage.a ../libretroimage/libretroimage.a $(LDLIBS)
 	./build/test_legacy_api
 
-parity: libretroimage libzxnimage.a
-	$(PYTHON) tests/compare_python.py
-
 install: all
 	$(MAKE) -C ../libretroimage install
 	mkdir -p $(PREFIX)/include $(PREFIX)/lib
@@ -54,4 +54,4 @@ clean:
 
 distclean: clean
 
-.PHONY: all test parity install clean distclean libretroimage
+.PHONY: all test install clean distclean libretroimage

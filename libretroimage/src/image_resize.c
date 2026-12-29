@@ -9,6 +9,13 @@
 
 int image_resize(const rgb_t *src, int w, int h, rgb_t *out)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "image_resize(src=%p, w=%d, h=%d, out=%p)\n",
+                (const void *)src,
+                w,
+                h,
+                (const void *)out);
     rgb_t dst;
     if (!src || !src->dat || !out || w <= 0 || h <= 0 || src->x <= 0 || src->y <= 0)
         return -1;

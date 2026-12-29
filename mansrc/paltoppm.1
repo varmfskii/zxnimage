@@ -1,0 +1,72 @@
+.TH PALTOPPM 1 "29 December 2026" "zxnimage 3.00.00"
+.SH NAME
+paltoppm \- convert a raw palette file to a PPM image
+.SH SYNOPSIS
+.B paltoppm
+[\fIoptions\fR] [\fIinfile\fR] [\fIoutfile\fR]
+.SH DESCRIPTION
+.B paltoppm
+reads a raw palette file and writes a PPM image with one pixel per colour.
+The image size depends on the bit depth: 2x1 pixels for 1 bit, 2x2 for 2 bits,
+4x4 for 4 bits and 16x16 for 8 bits.
+.SH OPTIONS
+.TP
+.BR \-b ", " \-\-bits " " \fIBITS\fR
+Set the bit depth of the palette.
+\fIBITS\fR must be 1, 2, 4 or 8.
+The default is 8.
+.TP
+.BR \-h ", " \-\-help
+Show the help message.
+.TP
+.BR \-i ", " \-\-in " " \fIFILE\fR
+Set the input file.
+The default is standard input.
+.TP
+.BR \-o ", " \-\-out " " \fIFILE\fR
+Set the output file.
+The default is standard output.
+.TP
+.BR \-V ", " \-\-version
+Get version information.
+.TP
+.BR \-v ", " \-\-verbose
+Increase the verbosity.
+.PP
+The input file is one of:
+.IP 1. 3
+The file given with
+.BR \-\-in .
+.IP 2.
+The first unused command line argument.
+.IP 3.
+Standard input.
+.PP
+The output file is one of:
+.IP 1. 3
+The file given with
+.BR \-\-out .
+.IP 2.
+The first unused command line argument when the input did not use one.
+.IP 3.
+The second unused command line argument.
+.IP 4.
+Standard output.
+.SH AUTHOR
+Theodore (Alex) Evans
+.SH "REPORTING BUGS"
+Report all bugs to varmfskii at gmail.com
+.SH COPYRIGHT
+Copyright 2019-2026 Theodore (Alex) Evans.
+See the full licensing notice in LICENSE.
+.SH "SEE ALSO"
+.BR libretroimage (3),
+.BR libzxnimage (3),
+.BR fonttotiles (1),
+.BR getpalette (1),
+.BR imagetoasm (1),
+.BR paltoasm (1),
+.BR paltoppm (1),
+.BR pbmtoshr (1),
+.BR ppmtoscr (1),
+.BR shrtopbm (1)

@@ -9,6 +9,15 @@
 int threshold_map(const char *algorithm, int w, int h, uint32_t seed,
                       double strength, double *out)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "threshold_map(algorithm=%s, w=%d, h=%d, seed=%u, strength=%g, out=%p)\n",
+                algorithm ? algorithm : "(null)",
+                w,
+                h,
+                seed,
+                strength,
+                (const void *)out);
     const char *canon;
     size_t npix;
     if (!out || w <= 0 || h <= 0 || !isfinite(strength))

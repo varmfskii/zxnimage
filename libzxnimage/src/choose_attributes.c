@@ -7,6 +7,13 @@
 int choose_attributes(const rgb_t *img, const zxn_attr_ctx_t *ctx,
                           int mode_8x1, uint8_t *attrs_out)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "choose_attributes(img=%p, ctx=%p, mode_8x1=%d, attrs_out=%p)\n",
+                (const void *)img,
+                (const void *)ctx,
+                mode_8x1,
+                (const void *)attrs_out);
     if (!img || !img->dat || !ctx || !attrs_out || img->x != 256 || img->y != 192)
         return -1;
     attr_cand_t cands[256];

@@ -15,13 +15,12 @@ dithering code used by `libzxnimage` and by other retro target tools.
   in RGB, linear RGB or OKLab, plus automatic palette selection.
 - Dithering: name resolution, threshold maps (Bayer, halftone, blue noise,
   noise), palette and ink/paper pair dithering, attribute-cell dithering for
-  any cell size, legacy indexed/nibble/two-colour/cell dithers, and the new
-  engine with error diffusion and Riemersma.
+  any cell size, and error diffusion and Riemersma.
 - Nibble packing.
 - Generic old `libzxntools` helpers: allocation, PAM/PBM/PPM/PGM readers and
   writers, palette files, `rgb2index`, `palix`, `decimate` and distance
   functions.
-- Version data and functions: `retro_image_version`, `version_info`
+- Version data and functions: `retro_image_version`, `retro_version_info`
   and `libretroimagever`, plus `RETROIMAGE_VERSION*` macros.
 
 Screen file formats and platform screen memory layouts are not part of this

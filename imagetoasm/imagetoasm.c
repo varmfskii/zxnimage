@@ -47,7 +47,7 @@ int main(int argc, char *argv[]) {
   int opt, ix;
   FILE *infile, *outfile, *palfile;
   struct pam *inpam;
-  int verbose=0;
+  int verbose;
   int offset=OFFSET;
   int skip=SKIP;
   int size=SIZE;
@@ -58,6 +58,11 @@ int main(int argc, char *argv[]) {
   ixed_t ixed;
   char *label=LABEL;
 
+#ifdef DEBUG
+  verbose=1;
+#else
+  verbose=0;
+#endif
   infile=stdin;
   outfile=stdout;
   palfile=NULL;
@@ -144,6 +149,10 @@ int main(int argc, char *argv[]) {
     optind++;
   }
   set_verbose(verbose);
+  if (verbose >= 1)
+    fprintf(stderr, "imagetoasm: bits=%d, size=%d, offset=%d, skip=%d, label=%s, type=%s\n",
+            bits, size, offset, skip, label,
+            type == RAW ? "raw" : type == PGM ? "pgm" : "asm");
   pnm_readpaminit(infile, inpam, sizeof(struct pam));
   if (palfile) {
     pal=readpal(1<<bits, palfile);

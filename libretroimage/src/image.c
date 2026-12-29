@@ -4,6 +4,8 @@
 
 void image_free(rgb_t *img)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr, "image_free(img=%p)\n", (const void *)img);
     if (!img)
         return;
     free_rgb(*img);

@@ -4,6 +4,12 @@
 int pack_zx_screen(const uint8_t *bitmap_grid, const uint8_t *attr_grid,
                        uint8_t *out)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "pack_zx_screen(bitmap_grid=%p, attr_grid=%p, out=%p)\n",
+                (const void *)bitmap_grid,
+                (const void *)attr_grid,
+                (const void *)out);
     if (!bitmap_grid || !attr_grid || !out)
         return -1;
     memset(out, 0, 6912);

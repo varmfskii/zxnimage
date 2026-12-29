@@ -1,0 +1,395 @@
+.TH LIBZXNIMAGE 3 "29 December 2026" "zxnimage 3.00.00"
+.SH NAME
+libzxnimage \- ZX Spectrum Next image library
+.SH SYNOPSIS
+.nf
+#include <zxnimage.h>
+#include <conv.h>
+cc app.c -Ilibretroimage -Ilibzxnimage \\
+    libzxnimage/libzxnimage.a libretroimage/libretroimage.a \-lm
+cc app.c -Ilibretroimage -Ilibzxnimage \-lzxnimage \-lretroimage \-lm
+.fi
+.SH DESCRIPTION
+.B libzxnimage
+is a C99 library for ZX Spectrum Next image work.
+It is built on
+.BR libretroimage (3)
+and includes its header.
+It provides the
+.B zxnext_converter
+algorithms and the ZX-specific part of the old
+.B libzxntools
+API.
+.PP
+The library covers ULAplus and ULANext colour helpers, simple palette
+selection, ULANext ink and paper bank solvers, attribute selection, SHR
+two-colour choice, screen packing, palette encoding and the shared screen
+converter engine.
+.PP
+The public headers are
+.BR zxnimage.h ,
+.BR conv.h ,
+.BR zxntools.h
+and
+.BR retroimage.h .
+.B zxntools.h
+is the old compatibility include.
+It includes
+.B <pam.h>
+and then
+.BR zxnimage.h .
+Add the netpbm include path when you use it.
+.PP
+Unless the description says otherwise, functions return 0 on success and \-1
+on error.
+Free returned allocations with the matching free function.
+.PP
+Link with both libraries.
+The library does not need libnetpbm at link time.
+See
+.BR libretroimage (3)
+for the generic image, palette, dither and I/O functions.
+See
+.B API.md
+and
+.B CONVERT.md
+in the source tree for the full reference.
+.SH TYPES AND CONSTANTS
+.TP
+.B zxn_rgb8_t ", " zxn_metric_t ", " zxn_dither_options_t
+Compatibility aliases for the
+.B libretroimage
+types.
+.TP
+.B zxn_method_t
+A palette or bank building method:
+.BR ZXN_METHOD_AUTO ,
+.BR ZXN_METHOD_KMEANS ,
+.BR ZXN_METHOD_CUBE ,
+.BR ZXN_METHOD_GRID ,
+.BR ZXN_METHOD_PAIR ,
+.BR ZXN_METHOD_PIXEL ,
+.BR ZXN_METHOD_INDEPENDENT
+or
+.BR ZXN_METHOD_PAPER .
+.TP
+.B zxn_palette_options_t
+The options for
+.BR zxn_choose_palette .
+It has
+.B size
+,
+.B ulanext_mask
+,
+.B mode
+(
+.B scr
+for 8x8 cells, or
+.BR shc ,
+.B mlt
+or
+.B mc
+for 8x1 cells),
+.B bits
+,
+.B dither
+,
+.B method
+,
+.B metric
+,
+.B beta
+,
+.B weight_power
+,
+.B seed
+,
+.B pixel_iters
+,
+.B exhaustive_paper
+,
+.B paper_shortlist
+,
+.B assign
+and the pair-method options
+.B bank_weight_power
+and
+.BR bank_min_share .
+.TP
+.B zxn_palette_result_t
+The result of
+.BR zxn_choose_palette :
+.BR method[16] ,
+.BR palette ,
+.BR ink_bank ,
+.BR paper_bank ,
+.BR attr_rows ,
+.BR attr_cols ,
+.BR attributes ,
+.BR cost ,
+.B has_cost
+and
+.BR note[160] .
+.TP
+.B zxn_attr_ctx_t
+The attribute decoding context:
+.BR ulanext ,
+.BR ulaplus ,
+.BR mask ,
+owned
+.B palette_16
+and
+.BR ulaplus_palette_64 ,
+and borrowed
+.B ink_bank
+and
+.BR paper_bank .
+.TP
+.B zxn_pair_t
+One attribute cell pair:
+.BR paper ,
+.BR ink ,
+.B error
+and
+.BR weight .
+.TP
+.B conv_format_t
+Screen formats:
+.BR FMT_SCR ,
+.BR FMT_SHC ,
+.BR FMT_SHR ,
+.BR FMT_MLT ,
+.BR FMT_MC ,
+.BR FMT_NXI ,
+.BR FMT_SL2 ,
+.BR FMT_SLR
+and
+.BR FMT_RAD .
+.TP
+.B conv_cmd_t
+One converter command description:
+.BR name ,
+.BR fmt ,
+.BR decode ,
+.B options
+and
+.BR summary .
+.TP
+.B conv_cfg_t
+Parsed converter options and defaults, including paths, colour-bit flags,
+ULANext and ULAplus options, dither options, palette method options,
+.B prog
+and
+.BR verbose .
+.TP
+.B ZXN_MAX_PALETTE_COLORS ", " ZXN_MAX_ULA_ENTRIES
+257 and 256.
+.TP
+.B ULACOLOURS
+An initializer for the 16 standard ULA colours.
+.TP
+.B CONV_OPT_ENCODE ", " CONV_OPT_ULA ", " CONV_OPT_SL2_RES ", " CONV_OPT_PAL_APPEND ", " CONV_OPT_NXI_PREFIX ", " CONV_OPT_DOUBLE
+The option group flags in
+.BR conv_cmd_t.options .
+.SH VERSION
+.TP
+.B zxn_image_version
+The exported
+.B retro_version_t
+data object for the loaded library.
+.TP
+.B "const retro_version_t *zxn_version_info(void)"
+Return the run-time version data of the loaded library.
+.TP
+.B "int libzxnimagever(int print)"
+Return the version code.
+Print the version to standard error when
+.I print
+is not zero.
+.PP
+The compile-time macros are
+.BR ZXNIMAGE_VERSION_MAJOR ,
+.BR ZXNIMAGE_VERSION_MINOR ,
+.BR ZXNIMAGE_VERSION_PATCH ,
+.BR ZXNIMAGE_VERSION ,
+.B ZXNIMAGE_VERSION_STRING
+and
+.BR ZXNIMAGE_DATE .
+.B ZXNV
+and
+.B ZXND
+are compatibility names.
+.SH ZX COLOUR AND PALETTE FUNCTIONS
+.TP
+.B uint8_t rgb_to_ulaplus_byte(rgba_t c)
+Pack RGB as a ULAplus GGGRRRBB byte.
+.TP
+.B int resolve_ulanext_mask(int ink_colors, int paper_colors, uint8_t *mask)
+Resolve a ULANext mask from a colour count (-1 means not given). With neither count it gives 0x0F.
+.TP
+.B int ulanext_tier(uint8_t mask, int *n_ink, int *n_paper)
+Return the ink and paper tier sizes for a mask. Either pointer may be NULL.
+.TP
+.B void classic_16_palette(rgba_t out[16], rgba_t bright_black)
+Build the 16-colour ULA and TS2068 palette. out[8] becomes bright_black.
+
+.SH PALETTE SELECTION
+.TP
+.B void zxn_palette_options_default(zxn_palette_options_t *opt)
+Fill opt with the defaults. Does nothing if opt is NULL.
+.TP
+.B const char *zxn_palette_resolve_method(const zxn_palette_options_t *opt)
+Validate the options and return the static method name, or NULL if the options are not valid.
+.TP
+.B int zxn_choose_palette(const rgb_t *img, const zxn_palette_options_t *opt, zxn_palette_result_t *out)
+Choose a simple palette or ULANext banks. opt may be NULL for the defaults. Call zxn_palette_result_free on success.
+.TP
+.B void zxn_palette_result_free(zxn_palette_result_t *r)
+Free the palettes and attributes in r and clear it to zero.
+
+.SH ATTRIBUTES
+.TP
+.B int attr_ctx_init(zxn_attr_ctx_t *ctx)
+Initialise a classic context with bright black (0, 0, 0) and no banks.
+.TP
+.B int attr_ctx_init_bright(zxn_attr_ctx_t *ctx, rgba_t bright_black)
+Initialise a classic context with a custom bright black.
+.TP
+.B void attr_ctx_free(zxn_attr_ctx_t *ctx)
+Free the owned palettes and clear ctx. Borrowed banks are not freed.
+.TP
+.B void decode_attribute_colors(uint8_t attr_byte, const zxn_attr_ctx_t *ctx, rgba_t *ink, rgba_t *paper)
+Decode an attribute byte to ink and paper colours. Missing banks fall back to black.
+.TP
+.B int choose_attributes(const rgb_t *img, const zxn_attr_ctx_t *ctx, int mode_8x1, uint8_t *attrs_out)
+Choose a 24x32 (8x8 cells) or 192x32 (8x1 cells) attribute grid. Returns the rows written, or -1.
+.TP
+.B int expand_attributes(const uint8_t *attrs, int rows, int mode_8x1, uint8_t *out_192x32)
+Expand 24x32 or 192x32 attributes to the 192x32 scanline grid.
+.TP
+.B int find_best_pairs(const rgb_t *helper_9bit, int mode_8x1, zxn_pair_t *out)
+Find the best two-colour pair for each cell of a 256x192 helper image.
+.TP
+.B uint8_t choose_shr_colors(const rgb_t *img, const zxn_attr_ctx_t *ctx, rgba_t *c_paper, rgba_t *c_ink)
+Choose the best two colours for a 512x192 SHR image. Returns the attribute byte (0x38 on error).
+.TP
+.B int dither_attribute_cells(const rgb_t *img, const uint8_t *attr_scanlines_192x32, const zxn_attr_ctx_t *ctx, const zxn_dither_options_t *opt, uint8_t *bitmap_grid_out, rgb_t *preview_out)
+Dither attribute cells. bitmap_grid_out receives 24*32*8 bytes. preview_out may be NULL.
+
+.SH PACKING AND PALETTE ENCODING
+.TP
+.B int pack_zx_screen(const uint8_t *bitmap_grid, const uint8_t *attr_grid, uint8_t *out)
+Pack a ZX Spectrum screen (6912 bytes).
+.TP
+.B int pack_shc_screen(const uint8_t *bitmap_grid, const uint8_t *attr_rows, uint8_t *out)
+Pack an SHC screen (12288 bytes).
+.TP
+.B int pack_mlt_screen(const uint8_t *bitmap_grid, const uint8_t *attr_rows, uint8_t *out)
+Pack an MLT screen (12288 bytes).
+.TP
+.B int pack_mc_screen(const uint8_t *bitmap_grid, const uint8_t *attr_rows, uint8_t *out)
+Pack an MC screen (12288 bytes).
+.TP
+.B int pack_shr_screen(const uint8_t *linear_bitmap, uint8_t *out)
+Pack a 512x192 SHR linear bitmap (12288 bytes).
+.TP
+.B int pack_sl2_320(const uint8_t *indices, uint8_t *out)
+Convert 320x256 row-major indices to column-major Layer 2 (81920 bytes).
+.TP
+.B int pack_sl2_640(const uint8_t *nibble_grid, uint8_t *out)
+Pack a 640x256 nibble grid to column-pair Layer 2 (81920 bytes).
+.TP
+.B int encode_palette(const rgba_t *pal, int n, int bits, uint8_t *out, size_t *out_len)
+Encode n colours as 8-bit bytes or 9-bit byte pairs. bits is 8 or 9. out_len may be NULL.
+.TP
+.B int build_ulanext(uint8_t mask, const rgba_t *ink_bank, int ink_n, const rgba_t *paper_bank, int paper_n, int bits, uint8_t *out, size_t *out_len)
+Build a ULANext extension: mask, ink entries, then paper entries. out_len may be NULL.
+.TP
+.B int build_ulaplus(const rgba_t pal64[64], uint8_t out[64])
+Encode a 64-colour ULAplus palette to 64 bytes.
+
+.SH OLD LIBZXNTOOLS COMPATIBILITY API
+.TP
+.B pal_t palette(int n)
+Build a standard palette: n = 1 (2 colours), 2 (4), 4 (16 ULA), 8 (256).
+.TP
+.B uint32_t plus3dos(uint8_t *buf)
+Check a PLUS3DOS header and checksum. Returns the payload size, or 0 if the header is not valid.
+.TP
+.B void nextpal(pal_t pal, FILE *out)
+Write up to 256 palette entries as 9-bit Next palette bytes.
+.TP
+.B void writezxn(ixed_t ixed, int width, int height, int depth, int swap, FILE *out)
+Write raw indexed bytes. A non-zero swap swaps the order within each byte.
+.TP
+.B int libzxntoolsver(int print)
+Return the old libzxntools version number. Print it to standard error when print is not zero.
+
+.SH SCREEN CONVERTER ENGINE
+These functions in
+.B conv.h
+are shared by the separate converter commands in
+.B CONVERT.md
+and by the
+.BR ppmtoscr (1)
+style commands.
+.TP
+.B int conv_parse_args(int argc, char **argv, conv_cfg_t *cfg, const conv_cmd_t *cmd)
+Parse arguments into cfg and fill the defaults. Returns 0, or -1 for a bad option or missing input. Help, version and usage errors exit the process.
+.TP
+.B const char *conv_format_name(int fmt)
+Return the short format name, or ? if the format is unknown.
+.TP
+.B int conv_encode(const rgb_t *src, const conv_cfg_t *cfg, uint8_t **out, size_t *out_len, rgba_t *pal_out, int *pal_n)
+Encode src to malloc'd screen bytes and a palette.
+.TP
+.B int conv_decode(const uint8_t *data, size_t len, const conv_cfg_t *cfg, rgb_t *img_out, rgba_t *pal_out, int *pal_n)
+Decode screen bytes to an allocated image and a palette.
+.TP
+.B int conv_run(conv_cfg_t *cfg)
+Read the input, encode or decode it, and write the named output files. Returns 0, or 1 on error.
+.TP
+.B int conv_palette_load(const char *path, rgba_t *out, int max, int *out_n)
+Load a text or binary palette file with at most max colours.
+.TP
+.B int conv_decode_palette(const uint8_t *pal_bytes, size_t pal_len, int n_colors, rgba_t *out, int *out_n)
+Decode 8-bit or 9-bit palette bytes.
+.TP
+.B int conv_load_external_palette(const char *path, rgba_t *out, int *out_n)
+Load an external palette file with the library palette limit.
+
+.SH AUTHOR
+Theodore (Alex) Evans
+.SH "REPORTING BUGS"
+Report all bugs to varmfskii at gmail.com
+.SH COPYRIGHT
+Copyright 2019-2026 Theodore (Alex) Evans.
+See the full licensing notice in LICENSE.
+.SH "SEE ALSO"
+.BR libretroimage (3),
+.BR libzxnimage (3),
+.BR fonttotiles (1),
+.BR getpalette (1),
+.BR imagetoasm (1),
+.BR paltoasm (1),
+.BR paltoppm (1),
+.BR pbmtoshr (1),
+.BR ppmtoscr (1),
+.BR ppmtoshc (1),
+.BR ppmtomlt (1),
+.BR ppmtomc (1),
+.BR ppmtoshr (1),
+.BR ppmtosl2 (1),
+.BR ppmtoslr (1),
+.BR ppmtorad (1),
+.BR pptonxi (1),
+.BR scrtoppm (1),
+.BR shctoppm (1),
+.BR mltoppm (1),
+.BR mctoppm (1),
+.BR shrtoppm (1),
+.BR sl2toppm (1),
+.BR slrtoppm (1),
+.BR radtoppm (1),
+.BR nxitoppm (1),
+.BR shrtopbm (1)

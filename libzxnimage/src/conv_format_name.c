@@ -6,6 +6,8 @@
 #include <string.h>
 
 const char *conv_format_name(int fmt) {
+    if (get_verbose() > 1)
+        fprintf(stderr, "conv_format_name(fmt=%d)\n", fmt);
     switch (fmt) {
     case FMT_SCR: return "scr";
     case FMT_SHC: return "shc";

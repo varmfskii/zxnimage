@@ -10,6 +10,15 @@ int dither_shr_two_color(const rgb_t *img, rgba_t c_paper,
                              rgba_t c_ink, const retro_dither_options_t *opt,
                              uint8_t *linear_bitmap_out, rgb_t *preview_out)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "dither_shr_two_color(img=%p, c_paper=0x%08x, c_ink=0x%08x, opt=%p, linear_bitmap_out=%p, preview_out=%p)\n",
+                (const void *)img,
+                c_paper.rgba,
+                c_ink.rgba,
+                (const void *)opt,
+                (const void *)linear_bitmap_out,
+                (const void *)preview_out);
     int w = 512, h = 192;
     if (!img || !img->dat || !linear_bitmap_out || img->x != w || img->y != h)
         return -1;

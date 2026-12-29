@@ -9,6 +9,11 @@
 
 int image_save_ppm(const char *path, const rgb_t *img)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "image_save_ppm(path=%s, img=%p)\n",
+                path ? path : "(null)",
+                (const void *)img);
     FILE *fp;
     size_t total;
     if (!path || !img || !img->dat || img->x <= 0 || img->y <= 0)

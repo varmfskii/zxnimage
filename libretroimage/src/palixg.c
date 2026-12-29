@@ -2,6 +2,11 @@
 
 int palixg(uint8_t gray, pal_t pal)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "palixg(gray=%u, pal=pal(%d))\n",
+                (unsigned)gray,
+                pal.l);
     int i, ix;
     unsigned int min, dist;
     min = (unsigned int)col_distg(gray, pal.dat[0]);

@@ -10,7 +10,7 @@ int main(int argc, char **argv)
 {
     static const conv_cmd_t cmd = {
         "ppmtoshr", FMT_SHR, 0,
-        CONV_OPT_ENCODE | CONV_OPT_ULA,
+        CONV_OPT_ENCODE | CONV_OPT_ULA | CONV_OPT_DOUBLE,
         "convert a PPM image to a ZX Spectrum .shr hi-resolution colour screen"
     };
     conv_cfg_t cfg;

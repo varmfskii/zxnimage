@@ -5,6 +5,12 @@
 int choose_palette(const rgb_t *img, const retro_palette_options_t *opt_in,
                          retro_palette_result_t *out)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "choose_palette(img=%p, opt_in=%p, out=%p)\n",
+                (const void *)img,
+                (const void *)opt_in,
+                (const void *)out);
     retro_palette_options_t defopt;
     const retro_palette_options_t *opt = opt_in;
     const char *method;
@@ -23,8 +29,10 @@ int choose_palette(const rgb_t *img, const retro_palette_options_t *opt_in,
     if (!method)
         return -1;
     snprintf(out->method, sizeof(out->method), "%s", method);
+    if (get_verbose() >= 1)
+        fprintf(stderr, "choose_palette: method=%s, size=%d, bits=%d, metric=%d\n",
+                method, opt->size, opt->bits, (int)opt->metric);
 
-    const char *d = dither_canonical(opt->dither);
     if (strcmp(method, "grid") == 0) {
         rgba_t grid[RETRO_MAX_GRID];
         int g = zxn_grid_size(opt->bits);
@@ -43,23 +51,6 @@ int choose_palette(const rgb_t *img, const retro_palette_options_t *opt_in,
             pal[i] = grid[i];
         snprintf(out->note, sizeof(out->note),
                  "requested size covers the whole colour grid; returning the grid");
-    } else if (strcmp(method, "legacy") == 0) {
-        int n = 0;
-        if (strcmp(d, "none") == 0) {
-            if (build_nodither_palette(img, opt->size, pal, &n) != 0)
-                return -1;
-        } else if (opt->size > 8) {
-            if (build_corner_palette(img, opt->size, pal, &n) != 0)
-                return -1;
-        } else {
-            if (build_indexed_palette(img, opt->size, pal, &n) != 0)
-                return -1;
-        }
-        if (opt->bits == 8) {
-            for (int i = 0; i < n; i++)
-                pal[i] = quantize_8bit(pal[i]);
-        }
-        pn = n;
     } else if (strcmp(method, "kmeans") == 0) {
         double power = opt->weight_power > 0.0 ? opt->weight_power : 1.0;
         if (build_kmeans_palette(img, opt->size, opt->bits, opt->metric,
@@ -82,5 +73,7 @@ int choose_palette(const rgb_t *img, const retro_palette_options_t *opt_in,
         return -1;
     memcpy(out->palette.dat, pal, sizeof(rgba_t) * (size_t)pn);
     out->palette.l = pn;
+    if (get_verbose() >= 1 && out->note[0])
+        fprintf(stderr, "choose_palette: note: %s\n", out->note);
     return 0;
 }

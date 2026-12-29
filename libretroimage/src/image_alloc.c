@@ -3,6 +3,8 @@
 
 rgb_t image_alloc(int w, int h)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr, "image_alloc(w=%d, h=%d)\n", w, h);
     rgb_t img = {0};
     size_t total;
     if (w <= 0 || h <= 0)

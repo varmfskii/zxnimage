@@ -10,6 +10,13 @@
 int image_crop_aspect(const rgb_t *src, int target_w, int target_h,
                           rgb_t *out)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "image_crop_aspect(src=%p, target_w=%d, target_h=%d, out=%p)\n",
+                (const void *)src,
+                target_w,
+                target_h,
+                (const void *)out);
     int width, height, left = 0, top = 0, new_w, new_h;
     double current_ratio, target_ratio;
     rgb_t dst;

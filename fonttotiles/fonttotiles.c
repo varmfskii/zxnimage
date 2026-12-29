@@ -32,7 +32,11 @@ int main(int argc, char *argv[]) {
   };
   FILE *infile, *outfile;
     
+#ifdef DEBUG
+  verbose=1;
+#else
   verbose=0;
+#endif
   infile=stdin;
   outfile=stdout;
   while((opt=getopt_long(argc, argv, opts, options, &ix))!=-1) {
@@ -93,6 +97,8 @@ int main(int argc, char *argv[]) {
     optind++;
   }
   //set_verbose(verbose);
+  if (verbose >= 1)
+    fprintf(stderr, "fonttotiles: ink=%d, paper=%d\n", ink, paper);
   for(i=0; i<32*8*4; i++) putc('\0', outfile);
   while((c=getc(infile))!=EOF) {
     for(i=0; i<4; i++) {

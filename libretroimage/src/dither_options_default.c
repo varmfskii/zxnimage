@@ -8,6 +8,8 @@
 
 void dither_options_default(retro_dither_options_t *opt)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr, "dither_options_default(opt=%p)\n", (const void *)opt);
     if (!opt) return;
     memset(opt, 0, sizeof(*opt));
     snprintf(opt->algorithm, sizeof(opt->algorithm), "floyd-steinberg");

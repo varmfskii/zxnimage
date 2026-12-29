@@ -11,6 +11,16 @@ int dither_nibble_packed(const rgb_t *img, const rgba_t *pal, int n,
                              uint8_t *packed_out, uint8_t *nibble_grid_out,
                              rgb_t *preview_out)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "dither_nibble_packed(img=%p, pal=%p, n=%d, opt=%p, packed_out=%p, nibble_grid_out=%p, preview_out=%p)\n",
+                (const void *)img,
+                (const void *)pal,
+                n,
+                (const void *)opt,
+                (const void *)packed_out,
+                (const void *)nibble_grid_out,
+                (const void *)preview_out);
     if (!img || !img->dat || img->x <= 0 || img->y <= 0 || img->x % 2 != 0 || !packed_out)
         return -1;
     int npal = n < 16 ? n : 16;

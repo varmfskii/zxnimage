@@ -4,6 +4,14 @@
 int encode_palette(const rgba_t *pal, int n, int bits,
                              uint8_t *out, size_t *out_len)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "encode_palette(pal=%p, n=%d, bits=%d, out=%p, out_len=%p)\n",
+                (const void *)pal,
+                n,
+                bits,
+                (const void *)out,
+                (const void *)out_len);
     if (!pal || !out || (bits != 8 && bits != 9) || n < 1 || n > ZXN_MAX_PALETTE_COLORS)
         return -1;
     size_t pos = 0;

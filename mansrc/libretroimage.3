@@ -1,0 +1,440 @@
+.TH LIBRETROIMAGE 3 "29 December 2026" "zxnimage 3.00.00"
+.SH NAME
+libretroimage \- generic retro image library
+.SH SYNOPSIS
+.nf
+#include <retroimage.h>
+cc app.c -Ilibretroimage libretroimage/libretroimage.a \-lm
+cc app.c -Ilibretroimage \-lretroimage \-lm
+.fi
+.SH DESCRIPTION
+.B libretroimage
+is a C99 library for retro image work.
+It has image, palette, indexed-image and bitmap types.
+It also has colour grid helpers, palette builders, a dither engine, nibble
+packing and PPM and PAM helpers.
+It also keeps the generic part of the old
+.B libzxntools
+API.
+.PP
+Screen file formats and platform screen memory layouts are not part of this
+library.
+Use
+.BR libzxnimage (3)
+for ZX Spectrum Next formats.
+.PP
+Unless the description says otherwise, functions return 0 on success and \-1
+on error.
+Free returned allocations with the matching free function.
+.PP
+The header is
+.BR retroimage.h .
+Link with
+.B \-lm .
+The library does not need libnetpbm at link time.
+PAM functions read from an already open
+.B struct pam
+stream.
+For a static link, put
+.B libretroimage.a
+on the link line.
+For a shared link, use
+.BR \-lretroimage .
+.PP
+See
+.B API.md
+in the source tree for the full function reference.
+.SH TYPES AND CONSTANTS
+.TP
+.B rgba_t
+One RGBA pixel.
+.B p[R]
+,
+.B p[G]
+,
+.B p[B]
+and
+.B p[A]
+access the channels.
+.B R
+,
+.B G
+,
+.B B
+and
+.B A
+are 0, 1, 2 and 3.
+.B rgba
+is the 32-bit word.
+.TP
+.B rgb_t
+An image with
+.B x
+columns and
+.B y
+rows.
+.B gray
+selects 8-bit grayscale rows in
+.B gdat
+when it is not zero; otherwise
+.B dat
+holds
+.B rgba_t
+rows.
+.TP
+.B pal_t
+A palette with
+.B l
+colours in
+.BR dat .
+.TP
+.B ixed_t
+An indexed image with one byte per pixel and a palette.
+.TP
+.B bm_t
+A bitmap with packed rows.
+.TP
+.B retro_rgb8_t
+An unpacked 8-bit
+.B { r, g, b }
+triple.
+.TP
+.B retro_version_t
+The version data for the loaded library: name, major, minor, patch, code,
+string and date.
+.B zxn_version_t
+is an alias.
+.TP
+.B retro_metric_t
+A colour distance metric:
+.BR RETRO_METRIC_OKLAB ,
+.B RETRO_METRIC_LINEAR
+or
+.BR RETRO_METRIC_RGB .
+.TP
+.B retro_method_t
+A simple palette method:
+.BR RETRO_METHOD_AUTO ,
+.B RETRO_METHOD_KMEANS ,
+.B RETRO_METHOD_CUBE
+or
+.BR RETRO_METHOD_GRID .
+.TP
+.B retro_palette_options_t
+The options for
+.BR choose_palette :
+.B size
+(2 to 256, default 16),
+.B bits
+(8 or 9, default 9),
+.B dither
+name (default
+.BR bayer ),
+.B method
+,
+.B metric
+,
+.B weight_power
+(
+<= 0
+uses the method default) and
+.BR seed .
+.TP
+.B retro_palette_result_t
+The result of
+.BR choose_palette :
+.BR method[16] ,
+.B palette
+and
+.BR note[160] .
+.TP
+.B retro_dither_options_t
+The options for the dither engine:
+.BR algorithm[24] ,
+.BR linear ,
+.BR serpentine ,
+.BR strength ,
+.BR error_clamp ,
+.BR pair_beta ,
+.B pair_candidates
+and
+.BR seed .
+.TP
+.B RETRO_MAX_PALETTE_SIZE
+256.
+.B RETRO_MAX_PALETTE_COLORS
+257.
+.TP
+.B PAL3TO8(x)
+and
+.B PAL8TO3(x)
+Expand and reduce 3-bit palette values.
+.SH VERSION
+.TP
+.B retro_image_version
+The exported
+.B retro_version_t
+data object for the loaded library.
+.TP
+.B "const retro_version_t *retro_version_info(void)"
+Return the run-time version data of the loaded library.
+.TP
+.B "int libretroimagever(int print)"
+Return the version code.
+Print the version to standard error when
+.I print
+is not zero.
+.PP
+The compile-time macros are
+.BR RETROIMAGE_VERSION_MAJOR ,
+.BR RETROIMAGE_VERSION_MINOR ,
+.BR RETROIMAGE_VERSION_PATCH ,
+.BR RETROIMAGE_VERSION ,
+.B RETROIMAGE_VERSION_STRING
+and
+.BR RETROIMAGE_DATE .
+.SH COLOUR FUNCTIONS
+.TP
+.B rgba_t quantize_9bit(rgba_t c)
+Snap a colour to the 9-bit (3:3:3) grid. Alpha becomes 255.
+.TP
+.B rgba_t quantize_8bit(rgba_t c)
+Snap a colour to the 8-bit (3:3:2) grid. Alpha becomes 255.
+.TP
+.B uint8_t rgb_to_8bit_byte(rgba_t c)
+Pack RGB as an 8-bit RRRGGGBB byte.
+.TP
+.B void rgb_to_9bit_bytes(rgba_t c, uint8_t *byte0, uint8_t *byte1)
+Encode RGB as two 9-bit colour bytes. Either output pointer may be NULL.
+.TP
+.B rgba_t rgb_from_9bit_bytes(uint8_t byte0, uint8_t byte1)
+Decode two 9-bit colour bytes to RGB. Alpha is 255.
+.TP
+.B rgba_t rgb_from_8bit_byte(uint8_t value)
+Decode an 8-bit RRRGGGBB byte to RGB. Alpha is 255.
+.TP
+.B int luma(rgba_t c)
+Return the weighted brightness 299*R + 587*G + 114*B.
+
+.SH DITHER NAMES
+.TP
+.B const char *dither_canonical(const char *name)
+Return the canonical algorithm name for a name or alias, or NULL if the name is unknown.
+.TP
+.B int dither_classify(const char *name)
+Return 0 for none, 1 for a two-colour dither, 2 for a multicolour dither, or -1 for an unknown name.
+
+.SH IMAGE FUNCTIONS
+.TP
+.B rgb_t image_alloc(int w, int h)
+Allocate a zeroed image with alpha 255. Returns x = y = 0 and dat = NULL on error.
+.TP
+.B void image_free(rgb_t *img)
+Free an image and clear the rgb_t to zero.
+.TP
+.B int image_load_ppm(const char *path, rgb_t *out)
+Load a P3 or P6 PPM file. On error *out is not changed.
+.TP
+.B int image_save_ppm(const char *path, const rgb_t *img)
+Save an image as a binary P6 PPM file.
+.TP
+.B int image_crop_aspect(const rgb_t *src, int target_w, int target_h, rgb_t *out)
+Center-crop src to the target aspect ratio and allocate out.
+.TP
+.B int image_resize(const rgb_t *src, int w, int h, rgb_t *out)
+Resize src with bilinear sampling and allocate out.
+
+.SH PALETTE BUILDERS
+All palette builders return 0 on success and -1 on error.
+.I out_n
+is at least 2 and at most the requested size.
+.TP
+.B int build_indexed_palette(const rgb_t *img, int size, rgba_t *out, int *out_n)
+Indexed palette: the most frequent distinct image colours.
+.TP
+.B int build_nodither_palette(const rgb_t *img, int size, rgba_t *out, int *out_n)
+No-dither palette: median cut over the image colours.
+.TP
+.B int build_corner_palette(const rgb_t *img, int size, rgba_t *out, int *out_n)
+Corner median-cut palette.
+.TP
+.B int build_kmeans_palette(const rgb_t *img, int size, int bits, retro_metric_t metric, double weight_power, unsigned seed, rgba_t *out, int *out_n)
+K-means palette on the 8-bit or 9-bit grid. weight_power <= 0 uses the method default.
+.TP
+.B int build_cube_palette(const rgb_t *img, int size, int bits, retro_metric_t metric, double weight_power, unsigned seed, rgba_t *out, int *out_n)
+Cube palette on the 8-bit or 9-bit grid. weight_power <= 0 uses the method default.
+
+.SH PALETTE SELECTION
+.TP
+.B void palette_options_default(retro_palette_options_t *opt)
+Fill opt with the default palette options. Does nothing if opt is NULL.
+.TP
+.B const char *palette_resolve_method(const retro_palette_options_t *opt)
+Validate the options and return the static method name (grid, kmeans or cube), or NULL if the options are not valid.
+.TP
+.B int choose_palette(const rgb_t *img, const retro_palette_options_t *opt, retro_palette_result_t *out)
+Choose a simple palette for img. opt may be NULL for the defaults. Call palette_result_free on success.
+.TP
+.B void palette_result_free(retro_palette_result_t *r)
+Free the palette in r and clear the result to zero.
+
+.SH DITHER OPTIONS AND THRESHOLD MAPS
+.TP
+.B int dither_options_init(retro_dither_options_t *opt, const char *algorithm)
+Fill opt with the defaults and the canonical form of algorithm. Returns -1 for a NULL opt or an unknown algorithm.
+.TP
+.B void dither_options_default(retro_dither_options_t *opt)
+Fill opt with the defaults using floyd-steinberg. Does nothing if opt is NULL.
+.TP
+.B int bayer_matrix(int n, int *out)
+Fill out with an n by n Bayer rank matrix. n must be a power of two.
+.TP
+.B void halftone4_ranks(int out[16])
+Fill out with the 4x4 halftone ranks 0 to 15.
+.TP
+.B int blue_noise_ranks(int n, double sigma, uint32_t seed, int *out)
+Fill out with an n by n blue-noise rank matrix. sigma > 0 sets the kernel width.
+.TP
+.B int threshold_map(const char *algorithm, int w, int h, uint32_t seed, double strength, double *out)
+Fill out (w*h entries) with thresholds from 0 to 1 from a dither name.
+
+.SH DITHER CONTEXTS AND ADAPTERS
+Each function returns 0 on success and -1 on error.
+.I preview_out
+may be NULL.
+.TP
+.B int dither_palette(const rgb_t *img, const rgba_t *pal, int n, const retro_dither_options_t *opt, uint8_t *indices_out, rgb_t *preview_out)
+Dither to w*h palette indices into the palette as given.
+.TP
+.B int dither_pairs(const rgb_t *img, const rgba_t *ink, const rgba_t *paper, const retro_dither_options_t *opt, uint8_t *mask_out, rgb_t *preview_out)
+Dither per-pixel ink and paper arrays. mask_out receives 1 where ink is selected.
+.TP
+.B int dither_cells(const rgb_t *img, const rgba_t *cell_ink, const rgba_t *cell_paper, int cell_w, int cell_h, const retro_dither_options_t *opt, uint8_t *mask_out, rgb_t *preview_out)
+Dither with one ink and paper pair per cell. Cell arrays are row-major. mask_out receives w*h bytes.
+.TP
+.B int dither_indexed_8bit(const rgb_t *img, const rgba_t *pal, int n, const retro_dither_options_t *opt, uint8_t *indices_out, rgb_t *preview_out)
+Dither to 8-bit indices (w*h bytes).
+.TP
+.B int dither_nibble_packed(const rgb_t *img, const rgba_t *pal, int n, const retro_dither_options_t *opt, uint8_t *packed_out, uint8_t *nibble_grid_out, rgb_t *preview_out)
+Dither to nibbles: (w/2)*h high-nibble-first bytes and an optional w*h nibble grid.
+.TP
+.B int dither_shr_two_color(const rgb_t *img, rgba_t c_paper, rgba_t c_ink, const retro_dither_options_t *opt, uint8_t *linear_bitmap_out, rgb_t *preview_out)
+Dither a 512x192 two-colour image to a row-major linear bitmap ((w/8)*h bytes).
+
+.SH PACKING
+.TP
+.B int pack_nibbles(const uint8_t *nibble_grid, int w, int h, uint8_t *out)
+Pack a row-major nibble grid (w even, values 0 to 15) into high-nibble-first bytes ((w/2)*h bytes).
+
+.SH OLD LIBZXNTOOLS COMPATIBILITY API
+.TP
+.B bm_t new_bm(int x, int y)
+Allocate a packed bitmap. Returns a zeroed bm_t on failure.
+.TP
+.B bm_t readbm(struct pam *in)
+Read a PBM bitmap from an open PAM stream.
+.TP
+.B int col_dist(rgba_t a, rgba_t b)
+Return the squared RGB distance between two colours.
+.TP
+.B int col_distg(uint8_t a, rgba_t b)
+Return the weighted distance between a gray byte and a colour.
+.TP
+.B int get_verbose(void)
+Return the verbose level.
+.TP
+.B ixed_t new_ixed(int x, int y, int d)
+Allocate an indexed image with a d-entry palette.
+.TP
+.B ixed_t readixed(struct pam *in, pal_t pal)
+Read an image from PAM and map it to pal.
+.TP
+.B ixed_t rgb2index(rgb_t rgb, pal_t pal)
+Map an RGB image to palette indices and copy pal.
+.TP
+.B pal_t new_pal(int d)
+Allocate a palette of d entries.
+.TP
+.B pal_t readpal(int len, FILE *palfile)
+Read len rgba_t entries. Returns an empty palette on error.
+.TP
+.B rgb_t new_rgb(int x, int y, int gray)
+Allocate an RGB or 8-bit grayscale image.
+.TP
+.B rgb_t readrgb(struct pam *in)
+Read an RGB or grayscale image from an open PAM stream.
+.TP
+.B rgb_t decimate(rgb_t in, int xoff, int yoff, int xstep, int ystep)
+Subsample an image with an offset and steps.
+.TP
+.B void set_verbose(int v)
+Set the verbose level.
+.TP
+.B void showpal(pal_t pal, FILE *out)
+Print the palette entries to out.
+.TP
+.B void free_bm(bm_t i)
+Free a bitmap.
+.TP
+.B void free_ixed(ixed_t i)
+Free an indexed image and its palette.
+.TP
+.B void free_pal(pal_t p)
+Free a palette.
+.TP
+.B void free_rgb(rgb_t r)
+Free an image.
+.TP
+.B void writebm(bm_t bm, FILE *out)
+Write a P4 PBM bitmap.
+.TP
+.B void writeixed(ixed_t v, int gray, FILE *out)
+Write an indexed image as PGM or PPM.
+.TP
+.B void writergb(rgb_t v, FILE *out)
+Write an image as P5 PGM or P6 PPM.
+.TP
+.B void writepal(pal_t pal, FILE *out)
+Write pal.l raw rgba_t entries to out.
+.TP
+.B int palix(rgba_t color, pal_t pal)
+Return the index of the nearest palette colour to color.
+.TP
+.B int palixg(uint8_t gray, pal_t pal)
+Return the index of the nearest palette colour to a gray byte.
+
+.SH AUTHOR
+Theodore (Alex) Evans
+.SH "REPORTING BUGS"
+Report all bugs to varmfskii at gmail.com
+.SH COPYRIGHT
+Copyright 2019-2026 Theodore (Alex) Evans.
+See the full licensing notice in LICENSE.
+.SH "SEE ALSO"
+.BR libretroimage (3),
+.BR libzxnimage (3),
+.BR fonttotiles (1),
+.BR getpalette (1),
+.BR imagetoasm (1),
+.BR paltoasm (1),
+.BR paltoppm (1),
+.BR pbmtoshr (1),
+.BR ppmtoscr (1),
+.BR ppmtoshc (1),
+.BR ppmtomlt (1),
+.BR ppmtomc (1),
+.BR ppmtoshr (1),
+.BR ppmtosl2 (1),
+.BR ppmtoslr (1),
+.BR ppmtorad (1),
+.BR pptonxi (1),
+.BR scrtoppm (1),
+.BR shctoppm (1),
+.BR mltoppm (1),
+.BR mctoppm (1),
+.BR shrtoppm (1),
+.BR sl2toppm (1),
+.BR slrtoppm (1),
+.BR radtoppm (1),
+.BR nxitoppm (1),
+.BR shrtopbm (1)

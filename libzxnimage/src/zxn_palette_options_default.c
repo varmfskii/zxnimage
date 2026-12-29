@@ -7,6 +7,10 @@
 
 void zxn_palette_options_default(zxn_palette_options_t *opt)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "zxn_palette_options_default(opt=%p)\n",
+                (const void *)opt);
     if (!opt) return;
     memset(opt, 0, sizeof(*opt));
     opt->size = 16;

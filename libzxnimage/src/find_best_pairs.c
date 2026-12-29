@@ -7,6 +7,12 @@
 int find_best_pairs(const rgb_t *helper, int mode_8x1,
                                       zxn_pair_t *out)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "find_best_pairs(helper=%p, mode_8x1=%d, out=%p)\n",
+                (const void *)helper,
+                mode_8x1,
+                (const void *)out);
     if (!helper || !helper->dat || !out || helper->x != 256 || helper->y != 192)
         return -1;
     /* frequency in first-appearance order */

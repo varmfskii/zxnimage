@@ -51,8 +51,14 @@ file name is given.
 | `slr` | 128x96 | 12,288 B indexed pixels, palette suffix by default |
 | `rad` | 128x96 | 6,144 B nibble-packed pixels, palette suffix by default |
 
-Use `-2`, `-3` or `-6` to select the SL2 resolution. The encoder crops to the
-target aspect ratio and resizes the image.
+Use `-2`, `-3` or `-6` to select the SL2 resolution.
+
+The encoder does not scale the input image. It uses the upper left corner of
+the input image, crops any extra rows or columns, and fills missing area with
+black. Scale the image first with a netpbm tool or ImageMagick. For `shr` and
+`sl2 -6`, `--double` skips every other input line; use it when the input image
+has double the vertical resolution (`512x384` for `shr`, `640x512` for `sl2
+-6`).
 
 ## Palette and mode options
 
@@ -67,6 +73,8 @@ target aspect ratio and resizes the image.
 - `-i N`, `-a N`: ULANext ink and paper color counts
 - `--no-pal-append`: do not write the palette suffix for `sl2`, `slr` or `rad`
 - `--no-nxi-pal-prefix`: do not write the palette prefix for `nxi`
+- `--double`: skip every other input line. Valid for `shr` and the 640x256
+  `sl2` mode. `ppmtoshr` also accepts `-2`.
 
 The attribute formats (`scr`, `shc`, `mlt`, `mc`) append a ULA+ palette block
 or a ULANext extension when `-U` or `-u` is used. The decoder reads these
@@ -76,8 +84,8 @@ Without palette data, the decoder uses the classic 16 colors or the default
 
 ## Palette selection and dithering
 
-- `--pal-method legacy|auto|kmeans|cube`
-- `--ulanext-method auto|legacy|pair|pixel|independent|paper`
+- `--pal-method auto|kmeans|cube` (default `auto`)
+- `--ulanext-method auto|pair|pixel|independent|paper`
 - `--pal-metric oklab|linear|rgb`
 - `--pal-beta X`, `--pal-weight-power X`, `--pal-seed N`
 - `--pal-pixel-iters N`, `--pal-paper-shortlist N`
@@ -92,8 +100,7 @@ Without palette data, the decoder uses the classic 16 colors or the default
   `floyd-steinberg`, `jarvis`, `stucki`, `atkinson`, `bayer`, `noise`)
 - `-b, --bayer-size N`: Bayer matrix size (2, 4, 8, 16)
 - `-c, --err-clamp VAL`: error clamp, 0-255 units
-- `--dither-engine MODE`: `auto` (default), `legacy` or `new`
-- `--dither-gamma`: new engine mixes in gamma-encoded sRGB
+- `--dither-gamma`: mix in gamma-encoded sRGB
 - `--dither-strength X`: threshold or diffusion strength, 0..2
 - `--dither-clamp X`: mixing-space error clamp
 - `--dither-seed N`: random seed

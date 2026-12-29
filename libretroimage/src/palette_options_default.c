@@ -3,6 +3,10 @@
 
 void palette_options_default(retro_palette_options_t *opt)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "palette_options_default(opt=%p)\n",
+                (const void *)opt);
     if (!opt)
         return;
     memset(opt, 0, sizeof(*opt));

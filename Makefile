@@ -33,8 +33,9 @@ install : all
 	for file in $(BINARIES); do cp $$file/$$file $(PREFIX)/bin; done
 	$(MAKE) -C libretroimage install PREFIX="$(PREFIX)"
 	$(MAKE) -C libzxnimage install PREFIX="$(PREFIX)"
-	mkdir -p $(PREFIX)/man/man1
+	mkdir -p $(PREFIX)/man/man1 $(PREFIX)/man/man3
 	cp mansrc/*.1 $(PREFIX)/man/man1
+	cp mansrc/*.3 $(PREFIX)/man/man3
 endif
 
 test:

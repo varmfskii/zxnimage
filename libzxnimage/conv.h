@@ -34,6 +34,7 @@ typedef enum {
 #define CONV_OPT_SL2_RES    0x0004u /* -2, -3, -6 Layer 2 resolution */
 #define CONV_OPT_PAL_APPEND 0x0008u /* --no-pal-append otherwise */
 #define CONV_OPT_NXI_PREFIX 0x0010u /* --no-nxi-pal-prefix otherwise */
+#define CONV_OPT_DOUBLE     0x0020u /* --double skips every other input line */
 
 /* Fixed description of one converter command. */
 typedef struct {
@@ -51,6 +52,7 @@ typedef struct {
     int sl2_res;            /* 0 = 256x192, 1 = 320x256, 2 = 640x256 */
     int pal_append;         /* sl2/slr/rad palette suffix */
     int nxi_pal_prefix;     /* nxi palette prefix */
+    int double_y;           /* SHR / SL2 640: skip every other input line */
 
     char *img_in_path;
     char *img_out_path;
@@ -70,7 +72,6 @@ typedef struct {
     int err_clamp_set;
 
     char dither_name[24];
-    int dither_engine;
     int dither_gamma;
     double dither_strength;
     double dither_clamp;

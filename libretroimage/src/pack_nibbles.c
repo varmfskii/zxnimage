@@ -3,6 +3,13 @@
 
 int pack_nibbles(const uint8_t *nibble_grid, int w, int h, uint8_t *out)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "pack_nibbles(nibble_grid=%p, w=%d, h=%d, out=%p)\n",
+                (const void *)nibble_grid,
+                w,
+                h,
+                (const void *)out);
     if (!nibble_grid || !out || w <= 0 || h <= 0 || w % 2 != 0)
         return -1;
     int rb = w / 2;

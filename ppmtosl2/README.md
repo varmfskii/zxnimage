@@ -13,7 +13,9 @@ The output goes to standard output if `-o` is not given and there is no
 second file name.
 
 Use `-2`, `-3` or `-6` to select the 256x192, 320x256 or 640x256 size. The
-image is cropped to the target aspect ratio and resized.
+encoder does not scale the image. It uses the upper left corner, and crops or
+fills with black. Use `--double` with `-6` to skip every other input line
+(for example for a 640x512 input).
 
 Options: `-2`, `-3`, `-6`, `-o`, `-p/--palette`, `-P/--pal-out`,
 `-I/--img-out`, `--pal-method`, dither options (`-D`,

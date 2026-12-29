@@ -4,6 +4,12 @@
 int pack_mc_screen(const uint8_t *bitmap_grid, const uint8_t *attr_rows,
                        uint8_t *out)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "pack_mc_screen(bitmap_grid=%p, attr_rows=%p, out=%p)\n",
+                (const void *)bitmap_grid,
+                (const void *)attr_rows,
+                (const void *)out);
     if (!bitmap_grid || !attr_rows || !out)
         return -1;
     memset(out, 0, 12288);

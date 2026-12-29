@@ -27,7 +27,7 @@ int main(int argc, char *argv[]) {
   int dbl=0;
   
 #ifdef DEBUG
-  verbose=2;
+  verbose=1;
 #else
   verbose=0;
 #endif
@@ -83,6 +83,8 @@ int main(int argc, char *argv[]) {
     optind++;
   }
   set_verbose(verbose);
+  if (verbose >= 1)
+    fprintf(stderr, "pbmtoshr: double=%d\n", dbl);
   pnm_readpaminit(in, inpam, sizeof(struct pam));
   bm=readbm(inpam);
   if (!bm.dat) return 1;

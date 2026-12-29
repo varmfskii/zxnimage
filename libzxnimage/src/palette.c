@@ -7,19 +7,21 @@
 
 int method_valid_simple(zxn_method_t m)
 {
-    return m == ZXN_METHOD_AUTO || m == ZXN_METHOD_LEGACY ||
-           m == ZXN_METHOD_KMEANS || m == ZXN_METHOD_CUBE;
+    return m == ZXN_METHOD_AUTO || m == ZXN_METHOD_KMEANS ||
+           m == ZXN_METHOD_CUBE;
 }
 
 int method_valid_banks(zxn_method_t m)
 {
-    return m == ZXN_METHOD_AUTO || m == ZXN_METHOD_LEGACY ||
-           m == ZXN_METHOD_PAIR || m == ZXN_METHOD_PIXEL ||
-           m == ZXN_METHOD_INDEPENDENT || m == ZXN_METHOD_PAPER;
+    return m == ZXN_METHOD_AUTO || m == ZXN_METHOD_PAIR ||
+           m == ZXN_METHOD_PIXEL || m == ZXN_METHOD_INDEPENDENT ||
+           m == ZXN_METHOD_PAPER;
 }
 
 void zxn_palette_result_free(zxn_palette_result_t *r)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr, "zxn_palette_result_free(r=%p)\n", (const void *)r);
     if (!r)
         return;
     free_pal(r->palette);

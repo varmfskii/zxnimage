@@ -31,7 +31,11 @@ int main(int argc, char *argv[]) {
   bits=BITS;
   infile=stdin;
   outfile=stdout;
+#ifdef DEBUG
+  verbose=1;
+#else
   verbose=0;
+#endif
   while((opt=getopt_long(argc, argv, opts, options, &ix))!=-1) {
     switch(opt) {
     case 'b':
@@ -83,6 +87,8 @@ int main(int argc, char *argv[]) {
     optind++;
   }
   set_verbose(verbose);
+  if (verbose >= 1)
+    fprintf(stderr, "paltoppm: bits=%d\n", bits);
   switch(bits) {
   case 1:
     x=2;

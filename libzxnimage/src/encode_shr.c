@@ -3,8 +3,8 @@
 #include <string.h>
 
 int encode_shr(const rgb_t *img, const conv_cfg_t *cfg,
-                      const ext_pal_t *ext, const char *canon,
-                      int use_new, const zxn_dither_options_t *dopt,
+                      const ext_pal_t *ext,
+                      const zxn_dither_options_t *dopt,
                       uint8_t **out, size_t *out_len,
                       rgba_t *pal_out, int *pal_n) {
     pal_sel_t sel;
@@ -28,12 +28,7 @@ int encode_shr(const rgb_t *img, const conv_cfg_t *cfg,
     uint8_t linear[12288];
     rgb_t preview = {0};
     rgb_t *pv = cfg->preview_path ? &preview : NULL;
-    int rc;
-    if (use_new)
-        rc = dither_shr_two_color(img, paper, ink, dopt, linear, pv);
-    else
-        rc = legacy_dither_shr(img, paper, ink, canon,
-                                   (double)cfg->err_clamp, linear, pv);
+    int rc = dither_shr_two_color(img, paper, ink, dopt, linear, pv);
     if (rc != 0)
         { attr_ctx_free(&ctx); return -1; }
     int pv_live = pv != NULL;

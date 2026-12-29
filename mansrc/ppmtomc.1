@@ -1,0 +1,233 @@
+.TH PPMTOMC 1 "29 December 2026" "zxnimage 3.00.00"
+.SH NAME
+ppmtomc \- convert a PPM image to a .mc 8x1 attribute screen
+.SH SYNOPSIS
+.B ppmtomc
+[\fIoptions\fR] \fIinput.ppm\fR [\fIoutput.mc\fR]
+.SH DESCRIPTION
+.B ppmtomc
+Convert a PPM image to a .mc 8x1 attribute screen.
+A 256x192 screen with 6144 bytes of linear bitmap and 6144 bytes of linear attributes for 8x1 cells (12288 bytes in total).
+.PP
+The command does not scale the image.
+It uses the image from the upper left corner.
+It crops extra rows or columns and fills missing area with black.
+Scale the image first with a netpbm tool or ImageMagick.
+.PP
+Give the input file as an argument.
+Give the output file as the second argument.
+If no output file is given, the output goes to standard output.
+.PP
+Generate a preview of the encoded result with
+.BR \-I .
+.PP
+The attribute formats append a ULA+ palette block or a ULANext extension when
+.BR \-U " or " \-u
+is used.
+.SH OPTIONS
+.SS "Common options"
+.TP
+.BR \-o ", " \-\-output " " \fIPATH\fR
+Set the output file.
+The default is to use standard output.
+.TP
+.BR \-p ", " \-\-palette " " \fIPATH\fR
+Load an external palette file.
+The file can hold text RGB lines, raw 8-bit colours, raw 9-bit colours or
+raw RGBA entries in a \fB.pal\fR file.
+.TP
+.BR \-P ", " \-\-pal\-out " " \fIPATH\fR
+Write the palette that the command uses to a file.
+.TP
+.BR \-8 ", " \-\-pal\-bits " " \fB8\fR
+Use 8-bit palette entries.
+This is the default.
+.TP
+.BR \-9
+Use 9-bit palette entries.
+.TP
+.BR \-v ", " \-\-verbose
+Increase the verbosity.
+More than one occurrence shows more detail.
+.TP
+.BR \-V ", " \-\-version
+Print the command version and the run-time versions of
+.BR libretroimage (3)
+and
+.BR libzxnimage (3).
+.TP
+.BR \-h ", " \-\-help
+Show the help message and exit.
+.SS "Encoding options"
+.TP
+.BR \-I ", " \-\-img\-out " " \fIPATH\fR
+Write a preview PPM image of the encoded result.
+.TP
+.BR \-D ", " \-\-dither " " \fIMODE\fR
+Select the dither algorithm.
+Accept these names or aliases:
+.BR none ,
+.BR bayer ,
+.BR bayer2 ,
+.BR bayer4 ,
+.BR bayer8 ,
+.BR bayer16 ,
+.BR halftone4 ,
+.BR bluenoise ,
+.BR noise ,
+.BR floyd\-steinberg ,
+.BR jarvis ,
+.BR stucki ,
+.BR burkes ,
+.BR sierra ,
+.BR sierra2 ,
+.BR sierra\-lite ,
+.BR atkinson ,
+.BR riemersma .
+.TP
+.BR \-N " " \-B " " \-F " " \-J " " \-S " " \-A " " \-O " " \-R
+Dither shortcuts.
+They select
+.BR none ,
+.BR bayer ,
+.BR floyd\-steinberg ,
+.BR jarvis ,
+.BR stucki ,
+.BR atkinson ,
+.BR bayer
+and
+.BR noise ,
+in that order.
+.TP
+.BR \-b ", " \-\-bayer\-size " " \fIN\fR
+Set the Bayer matrix size.
+\fIN\fR must be 2, 4, 8 or 16.
+.TP
+.BR \-c ", " \-\-err\-clamp " " \fIVAL\fR
+Set the error clamp in 0-255 units.
+.TP
+.BR \-\-dither\-gamma
+Mix in gamma-encoded sRGB light.
+.TP
+.BR \-\-dither\-strength " " \fIX\fR
+Set the threshold or diffusion strength, from 0 to 2.
+.TP
+.BR \-\-dither\-clamp " " \fIX\fR
+Set the mixing-space error clamp.
+\fIX\fR must be greater than 0.
+.TP
+.BR \-\-dither\-seed " " \fIN\fR
+Set the random seed for random dithers.
+.TP
+.BR \-\-pal\-method " " \fIMETHOD\fR
+Select the palette method:
+.BR auto " (default), " kmeans " or " cube .
+.TP
+.BR \-\-pal\-metric " " \fINAME\fR
+Select the colour distance metric:
+.BR oklab " (default), " linear " or " rgb .
+.TP
+.BR \-\-pal\-beta " " \fIX\fR
+Set the ULANext dither-noise weight.
+The default is 0.25.
+.TP
+.BR \-\-pal\-weight\-power " " \fIX\fR
+Set the palette weight exponent.
+.TP
+.BR \-\-pal\-seed " " \fIN\fR
+Set the random seed for the palette methods.
+.TP
+.BR \-\-pal\-pixel\-iters " " \fIN\fR
+Set the number of pixel solver passes for banks.
+The default is 6.
+.TP
+.BR \-\-pal\-paper\-shortlist " " \fIN\fR
+Set the paper shortlist size for banks and the paper method.
+The default is 16.
+.TP
+.BR \-\-no\-paper\-exhaustive
+Use only the paper shortlist for banks and the paper method.
+.TP
+.BR \-\-no\-pal\-assign
+Use the default attribute chooser for ULANext banks.
+.TP
+.BR \-\-pal\-bank\-weight\-power " " \fIX\fR
+Set the bank pair weight power.
+The default is 1.0.
+.TP
+.BR \-\-pal\-bank\-min\-share " " \fIX\fR
+Set the bank pair minimum minority share, from 0 to 0.5.
+The default is 0.0.
+.TP
+.BR \-\-perceptual
+Use perceptual colour matching.
+This sets the metric to OKLab.
+.SS "ULA options"
+.TP
+.BR \-U ", " \-\-ulaplus
+Enable ULA+ mode.
+A ULA+ palette block is added to attribute formats.
+.TP
+.BR \-u ", " \-\-ulanext
+Enable ULANext mode.
+A ULANext extension is added to attribute formats.
+.TP
+.BR \-i ", " \-\-ink\-colors " " \fIN\fR
+Set the ULANext ink colour count.
+\fIN\fR must be 2, 4, 8, 16, 32, 64, 128 or 256.
+This option enables ULANext mode.
+.TP
+.BR \-a ", " \-\-pap\-colors " " \fIN\fR
+Set the ULANext paper colour count.
+\fIN\fR must be 1, 2, 4, 8, 16, 32, 64 or 128.
+This option enables ULANext mode.
+.TP
+.BR \-\-ulanext\-method " " \fIMETHOD\fR
+Select the bank method:
+.BR auto " (default), " pair ", " pixel ,
+.BR independent " or " paper .
+.SH NOTES
+.LP
+The option checks depend on the format and the direction.
+An option that does not apply to this command is rejected with an error.
+See
+.BR libzxnimage (3)
+for the shared converter engine.
+.PP
+Requires libnetpbm.
+
+.SH AUTHOR
+Theodore (Alex) Evans
+.SH "REPORTING BUGS"
+Report all bugs to varmfskii at gmail.com
+.SH COPYRIGHT
+Copyright 2019-2026 Theodore (Alex) Evans.
+See the full licensing notice in LICENSE.
+.SH "SEE ALSO"
+.BR libretroimage (3),
+.BR libzxnimage (3),
+.BR fonttotiles (1),
+.BR getpalette (1),
+.BR imagetoasm (1),
+.BR paltoasm (1),
+.BR paltoppm (1),
+.BR pbmtoshr (1),
+.BR ppmtoscr (1),
+.BR ppmtoshc (1),
+.BR ppmtomlt (1),
+.BR ppmtomc (1),
+.BR ppmtoshr (1),
+.BR ppmtosl2 (1),
+.BR ppmtoslr (1),
+.BR ppmtorad (1),
+.BR pptonxi (1),
+.BR scrtoppm (1),
+.BR shctoppm (1),
+.BR mltoppm (1),
+.BR mctoppm (1),
+.BR shrtoppm (1),
+.BR sl2toppm (1),
+.BR slrtoppm (1),
+.BR radtoppm (1),
+.BR nxitoppm (1),
+.BR shrtopbm (1)

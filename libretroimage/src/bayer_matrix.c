@@ -8,6 +8,8 @@
 
 int bayer_matrix(int n, int *out)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr, "bayer_matrix(n=%d, out=%p)\n", n, (const void *)out);
     int *cur, *next;
     int size = 1;
     if (!out || n < 1 || (n & (n - 1)) != 0 || (long long)n * n > INT_MAX)

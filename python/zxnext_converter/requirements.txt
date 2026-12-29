@@ -1,2 +1,0 @@
-Pillow
-numpy        # needed for --pal-method kmeans|cube|auto and for zxnext_gfx.palette_chooser (legacy works without)

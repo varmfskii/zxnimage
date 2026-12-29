@@ -4,6 +4,8 @@
 
 int attr_ctx_init(zxn_attr_ctx_t *ctx)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr, "attr_ctx_init(ctx=%p)\n", (const void *)ctx);
     rgba_t black = {.p = {0, 0, 0, 255}};
     if (!ctx)
         return -1;
@@ -17,6 +19,11 @@ int attr_ctx_init(zxn_attr_ctx_t *ctx)
 
 int attr_ctx_init_bright(zxn_attr_ctx_t *ctx, rgba_t bright_black)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "attr_ctx_init_bright(ctx=%p, bright_black=0x%08x)\n",
+                (const void *)ctx,
+                bright_black.rgba);
     if (!ctx)
         return -1;
     memset(ctx, 0, sizeof(*ctx));
@@ -29,6 +36,8 @@ int attr_ctx_init_bright(zxn_attr_ctx_t *ctx, rgba_t bright_black)
 
 void attr_ctx_free(zxn_attr_ctx_t *ctx)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr, "attr_ctx_free(ctx=%p)\n", (const void *)ctx);
     if (!ctx)
         return;
     free_pal(ctx->palette_16);

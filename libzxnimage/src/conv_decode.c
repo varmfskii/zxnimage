@@ -23,6 +23,12 @@ void default_256_palette(rgba_t *pal) {
 }
 
 int conv_load_external_palette(const char *path, rgba_t *out, int *out_n) {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "conv_load_external_palette(path=%s, out=%p, out_n=%p)\n",
+                path ? path : "(null)",
+                (const void *)out,
+                (const void *)out_n);
     return conv_palette_load(path, out, ZXN_MAX_PALETTE_COLORS, out_n);
 }
 
@@ -38,6 +44,15 @@ rgba_t classic_paper(uint8_t attr, const rgba_t pal[16]) {
 
 int conv_decode(const uint8_t *data, size_t len, const conv_cfg_t *cfg,
                 rgb_t *img_out, rgba_t *pal_out, int *pal_n) {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "conv_decode(data=%p, len=%zu, cfg=%p, img_out=%p, pal_out=%p, pal_n=%p)\n",
+                (const void *)data,
+                len,
+                (const void *)cfg,
+                (const void *)img_out,
+                (const void *)pal_out,
+                (const void *)pal_n);
     if (!data || !cfg || !img_out)
         return -1;
     memset(img_out, 0, sizeof(*img_out));

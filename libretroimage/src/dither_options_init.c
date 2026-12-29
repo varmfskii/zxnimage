@@ -8,6 +8,11 @@
 
 int dither_options_init(retro_dither_options_t *opt, const char *algorithm)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "dither_options_init(opt=%p, algorithm=%s)\n",
+                (const void *)opt,
+                algorithm ? algorithm : "(null)");
     const char *canon;
     if (!opt) return -1;
     dither_options_default(opt);

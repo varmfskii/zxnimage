@@ -61,7 +61,6 @@ int main(void)
     CHECK(strcmp(palette_resolve_method(&popt), "kmeans") == 0,
           "palette resolve auto");
     popt.size = 8;
-    popt.method = RETRO_METHOD_LEGACY;
     popt.dither = "none";
     retro_palette_result_t pres;
     CHECK(choose_palette(&img, &popt, &pres) == 0 && pres.palette.l == 8,
@@ -88,9 +87,6 @@ int main(void)
                              mask, NULL) == 0, "dither cells");
     for (int i = 0; i < 64 * 48; i++)
         if (mask[i] > 1) { CHECK(0, "cell mask range"); break; }
-    CHECK(legacy_dither_cells(&img, cell_ink, cell_paper, 8, 8,
-                                    "bayer", 128.0, mask, NULL) == 0,
-          "legacy dither cells");
 
     int ranks[16];
     halftone4_ranks(ranks);
@@ -114,7 +110,7 @@ int main(void)
 
     image_free(&img);
 
-    const retro_version_t *ver = version_info();
+    const retro_version_t *ver = retro_version_info();
     CHECK(ver == &retro_image_version, "version data pointer");
     CHECK(ver->code == RETROIMAGE_VERSION && ver->major == 3 &&
           ver->minor == 0 && ver->patch == 0, "version data values");

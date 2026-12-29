@@ -9,6 +9,17 @@ int build_kmeans_palette(const rgb_t *img, int size, int bits,
                              retro_metric_t metric, double weight_power,
                              unsigned seed, rgba_t *out, int *out_n)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "build_kmeans_palette(img=%p, size=%d, bits=%d, metric=%d, weight_power=%g, seed=%u, out=%p, out_n=%p)\n",
+                (const void *)img,
+                size,
+                bits,
+                (int)metric,
+                weight_power,
+                seed,
+                (const void *)out,
+                (const void *)out_n);
     rgba_t grid[ZXN_MAX_GRID];
     double w[ZXN_MAX_GRID];
     int present[ZXN_MAX_GRID], P = 0;

@@ -8,6 +8,11 @@ int interleaved_offset(int y, int bx)
 
 int pack_sl2_320(const uint8_t *indices, uint8_t *out)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "pack_sl2_320(indices=%p, out=%p)\n",
+                (const void *)indices,
+                (const void *)out);
     if (!indices || !out)
         return -1;
     for (int x = 0; x < 320; x++)
@@ -18,6 +23,11 @@ int pack_sl2_320(const uint8_t *indices, uint8_t *out)
 
 int build_ulaplus(const rgba_t pal64[64], uint8_t out[64])
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "build_ulaplus(pal64=%p, out=%p)\n",
+                (const void *)pal64,
+                (const void *)out);
     if (!pal64 || !out)
         return -1;
     for (int i = 0; i < 64; i++)

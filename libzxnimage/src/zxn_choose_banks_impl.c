@@ -22,23 +22,7 @@ int zxn_choose_banks_impl(const rgb_t *img, const zxn_palette_options_t *opt,
     int has_cost = 0;
     int rc = 0;
 
-    if (strcmp(method, "legacy") == 0) {
-        rgb_t helper;
-        int ncell = mode_8x1 ? 192 * 32 : 24 * 32;
-        zxn_pair_t *pairs = malloc((size_t)ncell * sizeof(*pairs));
-        if (!pairs) return -1;
-        if (build_helper_9bit(img, &helper) != 0) { free(pairs); return -1; }
-        if (find_best_pairs(&helper, mode_8x1, pairs) != 0) {
-            image_free(&helper); free(pairs); return -1;
-        }
-        legacy_banks(&helper, pairs, ncell, mask, ink, &n_ink, pap, &n_pap);
-        image_free(&helper);
-        free(pairs);
-        if (opt->bits == 8) {
-            for (int i = 0; i < n_ink; i++) ink[i] = quantize_8bit(ink[i]);
-            for (int i = 0; i < n_pap; i++) pap[i] = quantize_8bit(pap[i]);
-        }
-    } else if (strcmp(method, "pair") == 0) {
+    if (strcmp(method, "pair") == 0) {
         rc = select_ulanext_banks_pairs(img, mode_8x1, mask, opt->bits, opt->metric, dither,
                                         opt->beta, opt->seed, opt->bank_weight_power,
                                         opt->bank_min_share, ink, pap, &cost);

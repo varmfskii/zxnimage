@@ -3,8 +3,8 @@
 #include <string.h>
 
 int encode_attributes(const rgb_t *img, const conv_cfg_t *cfg,
-                             const ext_pal_t *ext, const char *canon,
-                             int use_new, const zxn_dither_options_t *dopt,
+                             const ext_pal_t *ext,
+                             const zxn_dither_options_t *dopt,
                              uint8_t **out, size_t *out_len,
                              rgba_t *pal_out, int *pal_n) {
     int mode_8x1 = cfg->fmt != FMT_SCR;
@@ -26,18 +26,7 @@ int encode_attributes(const rgb_t *img, const conv_cfg_t *cfg,
 
     rgb_t preview = {0};
     rgb_t *pv = cfg->preview_path ? &preview : NULL;
-    int rc;
-    if (use_new) {
-        rc = dither_attribute_cells(img, scan, &ctx, dopt, grid, pv);
-    } else if (strcmp(canon, "none") == 0 || strcmp(canon, "bayer") == 0) {
-        rc = legacy_dither_ordered_bayer(img, scan, &ctx,
-                                             strcmp(canon, "bayer") == 0,
-                                             grid, pv);
-    } else {
-        rc = legacy_dither_diffusion(img, scan, &ctx, canon,
-                                               (double)cfg->err_clamp,
-                                               grid, pv);
-    }
+    int rc = dither_attribute_cells(img, scan, &ctx, dopt, grid, pv);
     if (rc != 0)
         { attr_ctx_free(&ctx); return -1; }
     int pv_live = pv != NULL;

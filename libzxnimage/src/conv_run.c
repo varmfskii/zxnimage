@@ -17,13 +17,41 @@ int write_palette(const char *path, const rgba_t *pal, int pal_n,
 }
 
 int conv_run(conv_cfg_t *cfg_in) {
+    set_verbose(cfg_in ? cfg_in->verbose : 0);
+    if (get_verbose() > 1)
+        fprintf(stderr, "conv_run(cfg_in=%p)\n", (const void *)cfg_in);
     conv_cfg_t cfg = *cfg_in;
     g_prog = cfg.prog ? cfg.prog : "converter";
 
-    if (cfg.verbose)
+    if (cfg.verbose) {
         fprintf(stderr, "%s: %s %s -> %s\n", g_prog,
                 cfg.decode ? "decode" : "encode", conv_format_name(cfg.fmt),
                 cfg.img_out_path ? cfg.img_out_path : "(stdout)");
+        fprintf(stderr, "%s: input: %s\n", g_prog,
+                cfg.img_in_path ? cfg.img_in_path : "(stdin)");
+        if (cfg.pal_in_path)
+            fprintf(stderr, "%s: palette input: %s\n", g_prog,
+                    cfg.pal_in_path);
+        if (cfg.pal_out_path)
+            fprintf(stderr, "%s: palette output: %s\n", g_prog,
+                    cfg.pal_out_path);
+        if (cfg.preview_path)
+            fprintf(stderr, "%s: preview output: %s\n", g_prog,
+                    cfg.preview_path);
+        if (!cfg.decode) {
+            fprintf(stderr, "%s: palette bits: %d\n", g_prog,
+                    cfg.x9bit ? 9 : 8);
+            if (cfg.ulanext) {
+                fprintf(stderr, "%s: palette mode: ULANext (%u ink, %u paper)\n",
+                        g_prog, cfg.ink_colors, cfg.pap_colors);
+            } else if (cfg.ulaplus) {
+                fprintf(stderr, "%s: palette mode: ULAplus\n", g_prog);
+            } else {
+                fprintf(stderr, "%s: palette mode: classic\n", g_prog);
+            }
+            fprintf(stderr, "%s: dither: %s\n", g_prog, cfg.dither_name);
+        }
+    }
 
     if (cfg.decode) {
         uint8_t *data = NULL;
@@ -47,7 +75,8 @@ int conv_run(conv_cfg_t *cfg_in) {
         if (rc != 0)
             return 1;
         if (cfg.verbose)
-            fprintf(stderr, "%s: palette entries: %d\n", g_prog, pal_n);
+            fprintf(stderr, "%s: decoded %dx%d image, palette entries: %d\n",
+                    g_prog, img.x, img.y, pal_n);
         return 0;
     }
 
@@ -74,6 +103,7 @@ int conv_run(conv_cfg_t *cfg_in) {
     if (rc != 0)
         return 1;
     if (cfg.verbose)
-        fprintf(stderr, "%s: wrote %zu bytes\n", g_prog, out_len);
+        fprintf(stderr, "%s: wrote %zu bytes, palette entries: %d\n",
+                g_prog, out_len, pal_n);
     return 0;
 }

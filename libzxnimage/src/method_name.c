@@ -8,7 +8,6 @@
 const char *method_name(zxn_method_t m)
 {
     switch (m) {
-    case ZXN_METHOD_LEGACY: return "legacy";
     case ZXN_METHOD_KMEANS: return "kmeans";
     case ZXN_METHOD_CUBE: return "cube";
     case ZXN_METHOD_GRID: return "grid";

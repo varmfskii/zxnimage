@@ -3,6 +3,11 @@
 
 int pack_sl2_640(const uint8_t *nibble_grid, uint8_t *out)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "pack_sl2_640(nibble_grid=%p, out=%p)\n",
+                (const void *)nibble_grid,
+                (const void *)out);
     if (!nibble_grid || !out)
         return -1;
     for (int x = 0; x < 640; x += 2)

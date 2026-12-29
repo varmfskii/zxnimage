@@ -29,7 +29,11 @@ int main(int argc, char *argv[]) {
   pal_t pal;
   int verbose;
 
+#ifdef DEBUG
+  verbose=1;
+#else
   verbose=0;
+#endif
   bits=BITS;
   infile=stdin;
   outfile=stdout;
@@ -86,6 +90,8 @@ int main(int argc, char *argv[]) {
     optind++;
   }
   set_verbose(verbose);
+  if (verbose >= 1)
+    fprintf(stderr, "getpalette: bits=%d\n", bits);
   pnm_readpaminit(infile, inpam, sizeof(struct pam));
   rgb=readrgb(inpam);
   pal=rgb2pal(rgb, 1<<bits);

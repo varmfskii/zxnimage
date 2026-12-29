@@ -15,7 +15,7 @@ void print_usage(FILE *fp, const conv_cmd_t *cmd) {
 }
 
 void print_version(const conv_cmd_t *cmd) {
-    const retro_version_t *rv = version_info();
+    const retro_version_t *rv = retro_version_info();
     const retro_version_t *zv = zxn_version_info();
     fprintf(stdout, "%s 3.0.0 (20261228)\n", cmd->name);
     fprintf(stdout, "%s %s (%s)\n", rv->name, rv->string, rv->date);

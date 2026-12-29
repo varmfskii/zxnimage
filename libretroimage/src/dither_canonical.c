@@ -5,6 +5,8 @@
 
 const char *dither_canonical(const char *name)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr, "dither_canonical(name=%s)\n", name ? name : "(null)");
     static const char *names[] = {
         "none", "bayer", "floyd-steinberg", "atkinson", "bayer2", "bayer4",
         "bayer8", "bayer16", "halftone4", "bluenoise", "noise", "jarvis",

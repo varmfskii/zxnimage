@@ -4,6 +4,10 @@
 
 const char *zxn_palette_resolve_method(const zxn_palette_options_t *opt)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "zxn_palette_resolve_method(opt=%p)\n",
+                (const void *)opt);
     const char *d;
     if (!opt)
         return NULL;

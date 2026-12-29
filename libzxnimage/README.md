@@ -9,8 +9,8 @@ ZX Spectrum Next image library. It is built on the generic
 
 - ULAplus and ULANext colour helpers, 16-colour classic palette, mask and
   tier resolution.
-- Simple palette selection and ULANext ink/paper bank solvers: legacy pairs,
-  cell-pair space fit (`pair`), alternating pixel solver (`pixel` /
+- Simple palette selection and ULANext ink/paper bank solvers: cell-pair
+  space fit (`pair`), alternating pixel solver (`pixel` /
   `independent`) and exhaustive/shortlist paper search (`paper`), plus matched
   attribute assignment.
 - Attribute selection for classic ULA, ULAplus and ULANext (8x8 `scr` and
@@ -68,21 +68,6 @@ Link with both libraries:
 cc app.c -Ilibretroimage -Ilibzxnimage \
     libzxnimage/libzxnimage.a libretroimage/libretroimage.a -lm
 ```
-
-## Notes on Python compatibility
-
-All deterministic algorithms (legacy palettes, median-cut variants, attribute
-solvers, legacy and new deterministic dithers, packing, palette encoding and
-legacy ULANext banks) reproduce the Python reference byte for byte. See
-`tests/compare_python.py`, which builds the libraries and compares outputs on
-the same synthetic fixture used by the Python tests. It needs `numpy` and
-`Pillow`.
-
-Stochastic solvers (`kmeans`, `cube`, `pair`, `pixel`, `independent`, `paper`,
-and the `bluenoise` / `noise` dithers) use this library's own deterministic
-random number generator instead of NumPy's generator. They are algorithmically
-equivalent and reproducible with the same `seed`, but their exact colour
-choices can differ from a given NumPy run.
 
 ## Screen converter support
 

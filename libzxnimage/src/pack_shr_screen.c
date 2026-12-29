@@ -3,6 +3,11 @@
 
 int pack_shr_screen(const uint8_t *linear_bitmap, uint8_t *out)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "pack_shr_screen(linear_bitmap=%p, out=%p)\n",
+                (const void *)linear_bitmap,
+                (const void *)out);
     if (!linear_bitmap || !out)
         return -1;
     memset(out, 0, 12288);

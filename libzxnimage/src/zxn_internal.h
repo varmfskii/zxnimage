@@ -83,11 +83,6 @@ int select_ff_banks(const rgb_t *img, int mode_8x1, int bits,
                     zxn_metric_t metric, int dither, double beta,
                     int shortlist, int exhaustive, unsigned seed,
                     rgba_t *ink_rgb, rgba_t *pap_rgb, double *cost_out);
-void legacy_extend_unique(rgba_t *target, int *tn, int limit,
-                          const rgba_t *cand, int ncand);
-int legacy_banks(const rgb_t *helper, const zxn_pair_t *pairs, int npairs,
-                 uint8_t mask, rgba_t *ink_bank, int *ink_n_out,
-                 rgba_t *paper_bank, int *paper_n_out);
 int assign_attributes_impl(const rgb_t *img, int mode_8x1, uint8_t mask,
                            const rgba_t *ink_bank, int n_ink,
                            const rgba_t *paper_bank, int n_pap,

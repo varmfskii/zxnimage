@@ -47,7 +47,7 @@ library. The macros describe the version the program was built against.
 - `libretroimage`: macros `RETROIMAGE_VERSION_MAJOR`,
   `RETROIMAGE_VERSION_MINOR`, `RETROIMAGE_VERSION_PATCH`,
   `RETROIMAGE_VERSION`, `RETROIMAGE_VERSION_STRING` and `RETROIMAGE_DATE`;
-  data `retro_image_version`; functions `version_info` and
+  data `retro_image_version`; functions `retro_version_info` and
   `libretroimagever`.
 - `libzxnimage`: macros `ZXNIMAGE_VERSION_MAJOR`,
   `ZXNIMAGE_VERSION_MINOR`, `ZXNIMAGE_VERSION_PATCH`,
@@ -138,7 +138,6 @@ Colour distance metric: OKLab, linear RGB or gamma-encoded sRGB.
 ```c
 typedef enum {
     RETRO_METHOD_AUTO = 0,
-    RETRO_METHOD_LEGACY,
     RETRO_METHOD_KMEANS,
     RETRO_METHOD_CUBE,
     RETRO_METHOD_GRID
@@ -178,7 +177,6 @@ Options for the dithering engine. Use `dither_options_init` or
 ```c
 typedef enum {
     ZXN_METHOD_AUTO = 0,
-    ZXN_METHOD_LEGACY,
     ZXN_METHOD_KMEANS,
     ZXN_METHOD_CUBE,
     ZXN_METHOD_GRID,
@@ -249,7 +247,8 @@ Free it with `zxn_palette_result_free`.
 - `ZXNV`: compatibility alias for `ZXNIMAGE_VERSION`; `ZXND`: compatibility
   alias for `ZXNIMAGE_DATE`.
 - `CONV_OPT_ENCODE`, `CONV_OPT_ULA`, `CONV_OPT_SL2_RES`,
-  `CONV_OPT_PAL_APPEND`, `CONV_OPT_NXI_PREFIX`: `conv_cmd_t.options` flags.
+  `CONV_OPT_PAL_APPEND`, `CONV_OPT_NXI_PREFIX`, `CONV_OPT_DOUBLE`:
+  `conv_cmd_t.options` flags.
 
 ## libretroimage API
 
@@ -260,7 +259,7 @@ loaded library.
 
 | Function | Prototype | Description |
 | --- | --- | --- |
-| `version_info` | `const retro_version_t *version_info(void);` | Return the run-time version data of the loaded library. |
+| `retro_version_info` | `const retro_version_t *retro_version_info(void);` | Return the run-time version data of the loaded library. |
 | `libretroimagever` | `int libretroimagever(int print);` | Return the version code. Print the version to stderr when `print != 0`. |
 
 ### Colour functions
@@ -280,7 +279,6 @@ loaded library.
 | Function | Prototype | Description |
 | --- | --- | --- |
 | `dither_canonical` | `const char *dither_canonical(const char *name);` | Return the canonical algorithm name for a name or alias, or `NULL` if unknown. |
-| `dither_is_legacy` | `int dither_is_legacy(const char *name);` | Return non-zero if the name is one of the original four legacy dithers. |
 | `dither_classify` | `int dither_classify(const char *name);` | Return `0` = none, `1` = two-colour, `2` = multicolour, `-1` = unknown. |
 
 ### Image helpers
@@ -312,7 +310,7 @@ least 2 and at most the requested size.
 | Function | Prototype | Description |
 | --- | --- | --- |
 | `palette_options_default` | `void palette_options_default(retro_palette_options_t *opt);` | Fill `opt` with default palette options. Does nothing if `NULL`. |
-| `palette_resolve_method` | `const char *palette_resolve_method(const retro_palette_options_t *opt);` | Validate options and return the static method name (`grid`, `kmeans`, `cube`, `legacy`), or `NULL` if invalid. |
+| `palette_resolve_method` | `const char *palette_resolve_method(const retro_palette_options_t *opt);` | Validate options and return the static method name (`grid`, `kmeans`, `cube`), or `NULL` if invalid. |
 | `choose_palette` | `int choose_palette(const rgb_t *img, const retro_palette_options_t *opt, retro_palette_result_t *out);` | Choose a simple palette for `img`. `opt` may be `NULL` for defaults. Call `palette_result_free` on success. |
 | `palette_result_free` | `void palette_result_free(retro_palette_result_t *r);` | Free the palette in `r` and clear the result to zero. |
 
@@ -339,18 +337,6 @@ least 2 and at most the requested size.
 | `dither_shr_two_color` | `int dither_shr_two_color(const rgb_t *img, rgba_t c_paper, rgba_t c_ink, const retro_dither_options_t *opt, uint8_t *linear_bitmap_out, rgb_t *preview_out);` | Dither a 512x192 two-colour image to a row-major linear bitmap (`(w/8)*h` bytes). |
 
 Each returns 0 on success and -1 on error. `preview_out` may be `NULL`.
-
-### Legacy dithering
-
-| Function | Prototype | Description |
-| --- | --- | --- |
-| `legacy_dither_indexed` | `int legacy_dither_indexed(const rgb_t *img, const rgba_t *pal, int n, const char *mode, double error_clamp, uint8_t *indices_out, rgb_t *preview_out);` | Legacy indexed dither. `mode` is `none`, `bayer`, `floyd-steinberg` or `atkinson`. |
-| `legacy_dither_nibble` | `int legacy_dither_nibble(const rgb_t *img, const rgba_t *pal, int n, const char *mode, double error_clamp, uint8_t *packed_out, uint8_t *nibbles_out, rgb_t *preview_out);` | Legacy nibble dither: `(w/2)*h` packed bytes and an optional `w*h` nibble grid. |
-| `legacy_dither_shr` | `int legacy_dither_shr(const rgb_t *img, rgba_t c_paper, rgba_t c_ink, const char *mode, double error_clamp, uint8_t *bitmap_out, rgb_t *preview_out);` | Legacy two-colour dither to a linear bitmap. Width must be a multiple of 8. |
-| `legacy_dither_cells` | `int legacy_dither_cells(const rgb_t *img, const rgba_t *cell_ink, const rgba_t *cell_paper, int cell_w, int cell_h, const char *mode, double error_clamp, uint8_t *mask_out, rgb_t *preview_out);` | Legacy attribute-cell dither with one ink/paper pair per cell. `mask_out` receives `w*h` bytes set to 1 for ink. |
-
-`error_clamp` is in 0 to 255 units. Each returns 0 on success and -1 on error.
-`preview_out` may be `NULL`.
 
 ### Packing
 
@@ -385,8 +371,8 @@ Each returns 0 on success and -1 on error. `preview_out` may be `NULL`.
 | `palixg` | `int palixg(uint8_t gray, pal_t pal);` | Index of the nearest palette colour to a gray byte. |
 | `col_dist` | `int col_dist(rgba_t a, rgba_t b);` | Squared RGB distance. |
 | `col_distg` | `int col_distg(uint8_t a, rgba_t b);` | Weighted distance between a gray byte and a colour. |
-| `get_verbose` | `int get_verbose(void);` | Return the legacy verbose level. |
-| `set_verbose` | `void set_verbose(int v);` | Set the legacy verbose level. |
+| `get_verbose` | `int get_verbose(void);` | Return the verbose level. |
+| `set_verbose` | `void set_verbose(int v);` | Set the verbose level. |
 
 ## libzxnimage API
 
@@ -435,11 +421,9 @@ loaded library.
 
 | Function | Prototype | Description |
 | --- | --- | --- |
-| `legacy_dither_ordered_bayer` | `int legacy_dither_ordered_bayer(const rgb_t *img, const uint8_t *attr_scanlines_192x32, const zxn_attr_ctx_t *ctx, int use_bayer, uint8_t *bitmap_grid_out, rgb_t *preview_out);` | Ordered or two-colour dither using 192x32 attributes. `bitmap_grid_out` receives `24*32*8` bytes. |
-| `legacy_dither_diffusion` | `int legacy_dither_diffusion(const rgb_t *img, const uint8_t *attr_scanlines_192x32, const zxn_attr_ctx_t *ctx, const char *kernel, double error_clamp, uint8_t *bitmap_grid_out, rgb_t *preview_out);` | Error-diffusion dither using 192x32 attributes. `bitmap_grid_out` receives `24*32*8` bytes. |
-| `dither_attribute_cells` | `int dither_attribute_cells(const rgb_t *img, const uint8_t *attr_scanlines_192x32, const zxn_attr_ctx_t *ctx, const zxn_dither_options_t *opt, uint8_t *bitmap_grid_out, rgb_t *preview_out);` | Dither attribute cells with the new engine. `bitmap_grid_out` receives `24*32*8` bytes. |
+| `dither_attribute_cells` | `int dither_attribute_cells(const rgb_t *img, const uint8_t *attr_scanlines_192x32, const zxn_attr_ctx_t *ctx, const zxn_dither_options_t *opt, uint8_t *bitmap_grid_out, rgb_t *preview_out);` | Dither attribute cells. `bitmap_grid_out` receives `24*32*8` bytes. |
 
-`preview_out` may be `NULL` in all three functions.
+`preview_out` may be `NULL`.
 
 ### Packing and palette encoding
 

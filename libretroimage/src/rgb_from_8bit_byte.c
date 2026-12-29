@@ -5,6 +5,8 @@
 
 rgba_t rgb_from_8bit_byte(uint8_t value)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr, "rgb_from_8bit_byte(value=%u)\n", (unsigned)value);
     uint8_t r3 = (uint8_t)((value >> 5) & 7u);
     uint8_t g3 = (uint8_t)((value >> 2) & 7u);
     uint8_t b2 = (uint8_t)(value & 3u);

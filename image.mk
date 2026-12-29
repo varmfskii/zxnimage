@@ -11,7 +11,7 @@ endif
 CC=gcc
 CFLAGS += -Wall
 ifeq ($(DEBUG),1)
-CFLAGS += -DDEBUG -g
+CFLAGS += -O0 -g -DDEBUG
 else
 CFLAGS += -O2
 endif

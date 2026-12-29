@@ -7,6 +7,11 @@
 
 void classic_16_palette(rgba_t out[16], rgba_t bright_black)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "classic_16_palette(out=%p, bright_black=0x%08x)\n",
+                (const void *)out,
+                bright_black.rgba);
     static const rgba_t p[16] = {
         {.p = {0, 0, 0, 255}},       {.p = {0, 0, 215, 255}},
         {.p = {215, 0, 0, 255}},     {.p = {215, 0, 215, 255}},

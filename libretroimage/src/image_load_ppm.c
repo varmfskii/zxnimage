@@ -9,6 +9,11 @@
 
 int image_load_ppm(const char *path, rgb_t *out)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr,
+                "image_load_ppm(path=%s, out=%p)\n",
+                path ? path : "(null)",
+                (const void *)out);
     FILE *fp;
     char tok[32];
     int w, h, maxval, kind;

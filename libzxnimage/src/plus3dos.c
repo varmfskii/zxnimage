@@ -3,6 +3,8 @@
 
 uint32_t plus3dos(uint8_t *data)
 {
+    if (get_verbose() > 1)
+        fprintf(stderr, "plus3dos(data=%p)\n", (const void *)data);
     uint8_t sum;
     uint32_t size;
     int i;
