@@ -33,14 +33,14 @@ int zxn_choose_palette(const rgb_t *img, const zxn_palette_options_t *opt_in,
         ropt.metric = (retro_metric_t)opt->metric;
         ropt.weight_power = opt->weight_power;
         ropt.seed = opt->seed;
-        if (retro_choose_palette(img, &ropt, &rres) != 0)
+        if (choose_palette(img, &ropt, &rres) != 0)
             return -1;
         snprintf(out->method, sizeof(out->method), "%s", rres.method);
         out->palette = rres.palette;
         rres.palette.dat = NULL;
         rres.palette.l = 0;
         snprintf(out->note, sizeof(out->note), "%s", rres.note);
-        retro_palette_result_free(&rres);
+        palette_result_free(&rres);
         return 0;
     }
     return zxn_choose_banks_impl(img, opt, method, out);

@@ -39,7 +39,7 @@ int main(int argc, char *argv[]) {
     case 'b':
       bits=atoi(optarg);
       if (bits!=1 && bits!=2 && bits!=4 && bits!=8) {
-	fprintf(stderr, "Unlibzxntoolsed bit depth %d\n", bits);
+	fprintf(stderr, "Unsupported bit depth %d\n", bits);
 	return 1;
       }
       break;

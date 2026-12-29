@@ -9,6 +9,6 @@ void nextpal(pal_t pal, FILE *out)
         fprintf(stderr, "nextpal(pal_t: %d, %p)\n", pal.l, (void *)out);
     if (n <= 0 || !pal.dat || !out)
         return;
-    if (zxn_encode_palette_bytes(pal.dat, n, 9, buf, &len) == 0)
+    if (encode_palette(pal.dat, n, 9, buf, &len) == 0)
         fwrite(buf, 1, len, out);
 }

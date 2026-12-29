@@ -9,7 +9,7 @@
 #ifndef ZXNIMAGE_H
 #define ZXNIMAGE_H
 
-#include "../libretroimage/retroimage.h"
+#include "retroimage.h"
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -54,34 +54,20 @@ typedef retro_dither_options_t zxn_dither_options_t;
 
 /* ------------------------------------------------------------------ colour */
 
-/* Snap a colour to the 9-bit (3:3:3) grid. Alpha becomes 255. */
-rgba_t zxn_quantize_9bit(rgba_t c);
-/* Snap a colour to the 8-bit (3:3:2) grid. Alpha becomes 255. */
-rgba_t zxn_quantize_8bit(rgba_t c);
-/* Pack RGB as an 8-bit RRRGGGBB colour byte. */
-uint8_t zxn_rgb_to_8bit_byte(rgba_t c);
 /* Pack RGB as a ULAplus GGGRRRBB colour byte. */
-uint8_t zxn_rgb_to_ulaplus_byte(rgba_t c);
-/* Encode RGB as two 9-bit colour bytes. Either output pointer may be NULL. */
-void zxn_rgb_to_9bit_bytes(rgba_t c, uint8_t *byte0, uint8_t *byte1);
-/* Decode two 9-bit colour bytes to RGB. Alpha is 255. */
-rgba_t zxn_9bit_bytes_to_rgb(uint8_t byte0, uint8_t byte1);
-/* Decode an 8-bit RRRGGGBB byte to RGB. Alpha is 255. */
-rgba_t zxn_8bit_byte_to_rgb(uint8_t value);
-/* Return weighted brightness 299*R + 587*G + 114*B. */
-int zxn_luma(rgba_t c);
+uint8_t rgb_to_ulaplus_byte(rgba_t c);
 
 /* Resolve a ULANext mask from an ink or paper colour count (-1 = not given).
  * Returns 0 on success, -1 on invalid input. With neither count it gives 0x0F. */
-int zxn_resolve_ulanext_mask(int ink_colors, int paper_colors, uint8_t *mask);
+int resolve_ulanext_mask(int ink_colors, int paper_colors, uint8_t *mask);
 /* Tier sizes for a ULANext mask. Either output pointer may be NULL.
  * Returns 0 on success, -1 if unknown mask. */
-int zxn_ulanext_tier(uint8_t mask, int *n_ink, int *n_paper);
+int ulanext_tier(uint8_t mask, int *n_ink, int *n_paper);
 
 /* -------------------------------------------------------- classic palette */
 
 /* Build the 16-colour ULA/TS2068 palette. out[8] becomes bright_black. */
-void zxn_classic_16_palette(rgba_t out[16], rgba_t bright_black);
+void classic_16_palette(rgba_t out[16], rgba_t bright_black);
 
 /* ------------------------------------------------------- palette chooser */
 
@@ -152,26 +138,6 @@ int zxn_choose_palette(const rgb_t *img, const zxn_palette_options_t *opt,
 /* Free the palettes and attributes in r and clear the result to zero. */
 void zxn_palette_result_free(zxn_palette_result_t *r);
 
-/* Simple-palette builders also available directly (sizes in colours).
- * out receives *out_n colours; out_n is at least 2 and at most the requested
- * size. Each returns 0 on success, -1 on error. */
-/* Legacy indexed palette: most frequent distinct image colours. */
-int zxn_build_indexed_palette(const rgb_t *img, int size, rgba_t *out, int *out_n);
-/* Legacy no-dither palette: median cut over image colours. */
-int zxn_build_nodither_palette(const rgb_t *img, int size, rgba_t *out, int *out_n);
-/* Legacy corner median-cut palette. */
-int zxn_build_corner_mediancut_palette(const rgb_t *img, int size, rgba_t *out, int *out_n);
-/* K-means palette on the 8-bit or 9-bit colour grid. weight_power <= 0 uses
- * the method default. Returns 0 on success, -1 on error. */
-int zxn_build_kmeans_palette(const rgb_t *img, int size, int bits,
-                             zxn_metric_t metric, double weight_power,
-                             unsigned seed, rgba_t *out, int *out_n);
-/* Cube palette on the 8-bit or 9-bit colour grid. weight_power <= 0 uses the
- * method default. Returns 0 on success, -1 on error. */
-int zxn_build_cube_palette(const rgb_t *img, int size, int bits,
-                           zxn_metric_t metric, double weight_power,
-                           unsigned seed, rgba_t *out, int *out_n);
-
 /* ---------------------------------------------------------- attributes */
 
 /* Attribute decoding context. palettes 16 and 64 are owned; ink_bank and
@@ -188,29 +154,29 @@ typedef struct {
 
 /* Initialise a classic (non-ULANext, non-ULAplus) context: classic 16 palette
  * with bright black (0,0,0), no banks. Returns 0 on success, -1 on error.
- * Call zxn_attr_ctx_free when done; it frees the owned palettes but not the
+ * Call attr_ctx_free when done; it frees the owned palettes but not the
  * borrowed bank pointers. */
-int zxn_attr_ctx_init(zxn_attr_ctx_t *ctx);
+int attr_ctx_init(zxn_attr_ctx_t *ctx);
 /* Initialise a classic context with a custom bright black colour.
  * Returns 0 on success, -1 on error. */
-int zxn_attr_ctx_init_bright(zxn_attr_ctx_t *ctx, rgba_t bright_black);
+int attr_ctx_init_bright(zxn_attr_ctx_t *ctx, rgba_t bright_black);
 /* Free the owned palettes and clear ctx to zero. Borrowed banks are not freed. */
-void zxn_attr_ctx_free(zxn_attr_ctx_t *ctx);
+void attr_ctx_free(zxn_attr_ctx_t *ctx);
 
 /* Decode an attribute byte to ink and paper colours. Either output pointer
  * may be NULL. Unknown or missing banks fall back to black. */
-void zxn_decode_attribute_colors(uint8_t attr_byte, const zxn_attr_ctx_t *ctx,
+void decode_attribute_colors(uint8_t attr_byte, const zxn_attr_ctx_t *ctx,
                                  rgba_t *ink, rgba_t *paper);
 
 /* Choose an attribute grid for a 256x192 image.
  * mode_8x1 == 0: 24x32 grid (8x8 cells); != 0: 192x32 grid (8x1 cells).
  * attrs_out must have 24*32 or 192*32 bytes.
  * Returns rows written (24 or 192), or -1 on error. */
-int zxn_choose_attributes(const rgb_t *img, const zxn_attr_ctx_t *ctx,
+int choose_attributes(const rgb_t *img, const zxn_attr_ctx_t *ctx,
                           int mode_8x1, uint8_t *attrs_out);
 /* Expand 24x32 or 192x32 attributes to the 192x32 scanline grid.
  * Returns 0 on success, -1 on error. */
-int zxn_expand_attributes_to_scanlines(const uint8_t *attrs, int rows,
+int expand_attributes(const uint8_t *attrs, int rows,
                                        int mode_8x1, uint8_t *out_192x32);
 
 /* Best unconstrained two-colour pair per cell: paper, ink, error, weight. */
@@ -222,111 +188,34 @@ typedef struct {
 /* Find the best pair for each cell of a 256x192 9-bit helper image.
  * out receives 24*32 (8x8 cells) or 192*32 (8x1 cells) entries.
  * Returns 0 on success, -1 on error. */
-int zxn_find_unconstrained_best_pairs(const rgb_t *helper_9bit, int mode_8x1,
+int find_best_pairs(const rgb_t *helper_9bit, int mode_8x1,
                                       zxn_pair_t *out);
 /* Best two colours for a 512x192 SHR image. Writes c_paper and c_ink and
  * returns the hires attr byte (0x38 on error). */
-uint8_t zxn_choose_shr_two_colors(const rgb_t *img, const zxn_attr_ctx_t *ctx,
+uint8_t choose_shr_colors(const rgb_t *img, const zxn_attr_ctx_t *ctx,
                                   rgba_t *c_paper, rgba_t *c_ink);
 
 /* ------------------------------------------------------- legacy dithering */
 
-/* All legacy functions take mode "none", "bayer", "floyd-steinberg" or
- * "atkinson" (aliases accepted) and error_clamp in 0..255 units.
- * preview_out may be NULL. Each returns 0 on success, -1 on error. */
-/* Dither to palette indices: indices_out receives w*h indices. */
-int zxn_legacy_dither_indexed(const rgb_t *img, const rgba_t *pal, int n,
-                              const char *mode, double error_clamp,
-                              uint8_t *indices_out, rgb_t *preview_out);
-/* Dither to nibbles: packed_out receives high-nibble-first bytes ((w/2)*h)
- * and nibbles_out receives w*h indices. */
-int zxn_legacy_dither_nibble(const rgb_t *img, const rgba_t *pal, int n,
-                             const char *mode, double error_clamp,
-                             uint8_t *packed_out, uint8_t *nibbles_out,
-                             rgb_t *preview_out);
-/* Dither a two-colour image to a linear bitmap: bitmap_out receives one bit
- * per pixel, row-major ((w/8)*h bytes; width must be a multiple of 8). */
-int zxn_legacy_dither_shr(const rgb_t *img, rgba_t c_paper, rgba_t c_ink,
-                          const char *mode, double error_clamp,
-                          uint8_t *bitmap_out, rgb_t *preview_out);
 /* Ordered or two-colour dither using 192x32 scanline attributes.
  * bitmap_grid_out receives 24*32*8 bytes (one byte per cell row). */
-int zxn_legacy_dither_ordered_bayer(const rgb_t *img,
+int legacy_dither_ordered_bayer(const rgb_t *img,
                                     const uint8_t *attr_scanlines_192x32,
                                     const zxn_attr_ctx_t *ctx, int use_bayer,
                                     uint8_t *bitmap_grid_out, rgb_t *preview_out);
 /* Error-diffusion dither using 192x32 scanline attributes.
  * bitmap_grid_out receives 24*32*8 bytes (one byte per cell row). */
-int zxn_legacy_dither_error_diffusion(const rgb_t *img,
+int legacy_dither_diffusion(const rgb_t *img,
                                       const uint8_t *attr_scanlines_192x32,
                                       const zxn_attr_ctx_t *ctx, const char *kernel,
                                       double error_clamp,
                                       uint8_t *bitmap_grid_out, rgb_t *preview_out);
 
-/* ------------------------------------------------------ new dither engine */
+/* ------------------------------------------------------ ZX attribute dither */
 
-/* Fill opt with defaults and the canonical form of algorithm.
- * Returns 0 on success, -1 on NULL opt or unknown algorithm. */
-int zxn_dither_options_init(zxn_dither_options_t *opt, const char *algorithm);
-/* Fill opt with default options ("floyd-steinberg"). Does nothing if NULL. */
-void zxn_dither_options_default(zxn_dither_options_t *opt);
-
-/* Canonical name for an algorithm name or alias, or NULL if unknown. */
-const char *zxn_dither_canonical(const char *name);
-/* Non-zero if the name is one of the original four legacy dithers. */
-int zxn_dither_is_legacy(const char *name);
-/* 0 = none, 1 = two-color (threshold), 2 = multicolor (error diffusion),
- * -1 = unknown name. */
-int zxn_dither_classify(const char *name);
-
-/* Threshold maps */
-/* Fill out with an n by n Bayer matrix of ranks 0..n*n-1 in row-major order.
- * n must be a power of two. Returns 0 on success, -1 on error. */
-int zxn_bayer_matrix(int n, int *out);
-/* Fill out with the 4x4 halftone ranks 0..15. */
-void zxn_halftone4_ranks(int out[16]);
-/* Fill out with an n by n blue-noise rank matrix 0..n*n-1. sigma > 0 controls
- * the kernel width; seed controls the random start. Returns 0 on success,
- * -1 on error. */
-int zxn_blue_noise_ranks(int n, double sigma, uint32_t seed, int *out);
-/* Fill out (w*h) with thresholds in (0,1) from a dither algorithm name.
- * Returns 0 on success, -1 on error. */
-int zxn_threshold_map(const char *algorithm, int w, int h, uint32_t seed,
-                      double strength, double *out);
-
-/* Palette context: indices_out receives w*h indices into the palette as given
- * (first occurrence for duplicate colours). preview_out may be NULL.
- * Returns 0 on success, -1 on error. */
-int zxn_dither_palette(const rgb_t *img, const rgba_t *pal, int n,
-                       const zxn_dither_options_t *opt,
-                       uint8_t *indices_out, rgb_t *preview_out);
-/* Pair context: ink and paper are per-pixel arrays (w*h); mask_out receives
- * w*h bytes set to 1 where the ink colour is selected. preview_out may be
- * NULL. Returns 0 on success, -1 on error. */
-int zxn_dither_pairs(const rgb_t *img, const rgba_t *ink,
-                     const rgba_t *paper, const zxn_dither_options_t *opt,
-                     uint8_t *mask_out, rgb_t *preview_out);
-
-/* Drop-in adapters. Each returns 0 on success, -1 on error; preview_out may
- * be NULL. */
-/* Dither to 8-bit indices: indices_out receives w*h indices. */
-int zxn_dither_indexed_8bit(const rgb_t *img, const rgba_t *pal, int n,
-                            const zxn_dither_options_t *opt,
-                            uint8_t *indices_out, rgb_t *preview_out);
-/* Dither to nibbles: packed_out receives (w/2)*h high-nibble-first bytes and
- * nibble_grid_out receives w*h indices. */
-int zxn_dither_nibble_packed(const rgb_t *img, const rgba_t *pal, int n,
-                             const zxn_dither_options_t *opt,
-                             uint8_t *packed_out, uint8_t *nibble_grid_out,
-                             rgb_t *preview_out);
-/* Dither to a two-colour SHR linear bitmap: linear_bitmap_out receives one
- * bit per pixel, row-major ((w/8)*h bytes). */
-int zxn_dither_shr_two_color(const rgb_t *img, rgba_t c_paper,
-                             rgba_t c_ink, const zxn_dither_options_t *opt,
-                             uint8_t *linear_bitmap_out, rgb_t *preview_out);
 /* Dither attribute cells using 192x32 scanline attributes.
  * bitmap_grid_out receives 24*32*8 bytes (one byte per cell row). */
-int zxn_dither_attribute_cells(const rgb_t *img,
+int dither_attribute_cells(const rgb_t *img,
                                const uint8_t *attr_scanlines_192x32,
                                const zxn_attr_ctx_t *ctx,
                                const zxn_dither_options_t *opt,
@@ -336,66 +225,42 @@ int zxn_dither_attribute_cells(const rgb_t *img,
 
 /* Pack a ZX Spectrum screen: bitmap_grid is 24*32*8 cell bytes, attr_grid is
  * 24*32 attributes. out receives 6912 bytes. Returns 0/-1. */
-int zxn_pack_zx_screen(const uint8_t *bitmap_grid, const uint8_t *attr_grid,
+int pack_zx_screen(const uint8_t *bitmap_grid, const uint8_t *attr_grid,
                        uint8_t *out);
 /* Pack an SHC screen: bitmap_grid is 24*32*8 cell bytes, attr_rows is 192*32
  * scanline attributes. out receives 12288 bytes. Returns 0/-1. */
-int zxn_pack_shc_screen(const uint8_t *bitmap_grid, const uint8_t *attr_rows,
+int pack_shc_screen(const uint8_t *bitmap_grid, const uint8_t *attr_rows,
                         uint8_t *out);
 /* Pack an MLT screen: bitmap_grid is 24*32*8 cell bytes, attr_rows is 192*32
  * scanline attributes. out receives 12288 bytes. Returns 0/-1. */
-int zxn_pack_mlt_screen(const uint8_t *bitmap_grid, const uint8_t *attr_rows,
+int pack_mlt_screen(const uint8_t *bitmap_grid, const uint8_t *attr_rows,
                         uint8_t *out);
 /* Pack an MC screen: bitmap_grid is 24*32*8 cell bytes, attr_rows is 192*32
  * scanline attributes. out receives 12288 bytes. Returns 0/-1. */
-int zxn_pack_mc_screen(const uint8_t *bitmap_grid, const uint8_t *attr_rows,
+int pack_mc_screen(const uint8_t *bitmap_grid, const uint8_t *attr_rows,
                        uint8_t *out);
 /* Pack a 512x192 SHR linear bitmap. linear_bitmap is 512*192/8 = 12288 bytes;
  * out receives 12288 bytes. Returns 0/-1. */
-int zxn_pack_shr_screen(const uint8_t *linear_bitmap, uint8_t *out);
+int pack_shr_screen(const uint8_t *linear_bitmap, uint8_t *out);
 /* Convert 320x256 row-major indices to the column-major Layer 2 layout.
  * out receives 320*256 = 81920 bytes. Returns 0/-1. */
-int zxn_pack_sl2_320x256_linear(const uint8_t *indices, uint8_t *out);
+int pack_sl2_320(const uint8_t *indices, uint8_t *out);
 /* Pack a 640x256 4-bit nibble grid to column-pair Layer 2 bytes.
  * out receives 640*256/2 = 81920 bytes. Returns 0/-1. */
-int zxn_pack_sl2_640x256_linear(const uint8_t *nibble_grid, uint8_t *out);
-/* Pack a row-major nibble grid (w*h values 0..15, w even) into high-nibble-
- * first bytes. out receives (w/2)*h bytes. Returns 0/-1. */
-int zxn_pack_nibbles(const uint8_t *nibble_grid, int w, int h, uint8_t *out);
-
+int pack_sl2_640(const uint8_t *nibble_grid, uint8_t *out);
 /* Encode n palette colours as 8-bit bytes (n bytes) or 9-bit byte pairs
  * (2*n bytes). bits must be 8 or 9 and n must be 1..ZXN_MAX_PALETTE_COLORS.
  * out_len may be NULL. Returns 0 on success, -1 on error. */
-int zxn_encode_palette_bytes(const rgba_t *pal, int n, int bits,
+int encode_palette(const rgba_t *pal, int n, int bits,
                              uint8_t *out, size_t *out_len);
 /* Build a ULANext palette extension: mask byte, ink bank entries, then paper
  * bank entries (for mask 0xFF only one 8-bit paper byte). bits is 8 or 9.
  * out_len may be NULL. Returns 0 on success, -1 on error. */
-int zxn_build_ulanext_extension(uint8_t mask, const rgba_t *ink_bank, int ink_n,
+int build_ulanext(uint8_t mask, const rgba_t *ink_bank, int ink_n,
                                 const rgba_t *paper_bank, int paper_n,
                                 int bits, uint8_t *out, size_t *out_len);
 /* Encode a 64-colour ULAplus palette to 64 palette bytes. Returns 0/-1. */
-int zxn_build_ulaplus_extension(const rgba_t pal64[64], uint8_t out[64]);
-
-/* ------------------------------------------------------------ image utils */
-
-/* Allocate a zeroed image with alpha set to 255. Returns x = y = 0 and
- * dat = NULL on error. */
-rgb_t zxn_image_alloc(int w, int h);
-/* Free an image and clear the rgb_t to zero. */
-void zxn_image_free(rgb_t *img);
-/* Load a P3 or P6 PPM file. Alpha becomes 255. Returns 0 on success, -1 on
- * error; on error *out is not changed. */
-int zxn_image_load_ppm(const char *path, rgb_t *out);
-/* Save an image as a binary P6 PPM file. Returns 0 on success, -1 on error. */
-int zxn_image_save_ppm(const char *path, const rgb_t *img);
-/* Center-crop src to the target aspect ratio and allocate out.
- * Returns 0 on success, -1 on error. */
-int zxn_image_crop_aspect(const rgb_t *src, int target_w, int target_h,
-                          rgb_t *out);
-/* Resize src to w by h with bilinear sampling and allocate out.
- * Returns 0 on success, -1 on error. */
-int zxn_image_resize(const rgb_t *src, int w, int h, rgb_t *out);
+int build_ulaplus(const rgba_t pal64[64], uint8_t out[64]);
 
 /* ------------------------------------------- libzxntools compatibility API */
 

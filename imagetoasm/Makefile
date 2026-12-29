@@ -2,25 +2,28 @@ ifneq ($(IMAGE_MK),1)
 include ../image.mk
 endif
 OBJS=imagetoasm.o writeasm.o writepgm.o writeraw.o
-CFLAGS += -std=gnu99
+CFLAGS += -std=gnu99 -I../libzxnimage -I../libretroimage
 
-all: libzxntools imagetoasm
+all: libretroimage libzxnimage imagetoasm
 
-imagetoasm : $(OBJS)
-	$(CC) -o $@ $^ $(LOPTS) -lnetpbm
+imagetoasm : $(OBJS) libretroimage libzxnimage
+	$(CC) -o $@ $(OBJS) ../libzxnimage/libzxnimage.a ../libretroimage/libretroimage.a -lm $(NETPBM_LIBS)
 
 imagetoasm.o : imagetoasm.c imagetoasm.h
 writeasm.o : writeasm.c imagetoasm.h
 writepgm.o : writepgm.c imagetoasm.h
 writeraw.o : writeraw.c imagetoasm.h
 
-imagetoasm.h : ../libzxntools/zxntools.h
+imagetoasm.h : ../libzxnimage/zxntools.h
 	touch $@
 
-libzxntools :
-	$(MAKE) -C ../libzxntools
+libretroimage:
+	$(MAKE) -C ../libretroimage libretroimage.a
 
-.PHONY : all clean distclean libzxntools
+libzxnimage: libretroimage
+	$(MAKE) -C ../libzxnimage libzxnimage.a
+
+.PHONY : all clean distclean libretroimage libzxnimage
 
 clean :
 	$(RM) $(OBJS) *~

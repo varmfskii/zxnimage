@@ -1,29 +1,31 @@
-include ../include.mk
-OBJS=ppmtoslr.o writeslr.o libzxntools.a
+include ../../image.mk
+OBJS=ppmtoslr.o writeslr.o
+CFLAGS += -I../../libzxnimage -I../../libretroimage
 
-ppmtoslr : $(OBJS)
-	$(CC) -o $@ $^ $(LOPTS) -lnetpbm
+all: libretroimage libzxnimage ppmtoslr
+
+ppmtoslr : $(OBJS) libretroimage libzxnimage
+	$(CC) -o $@ $(OBJS) ../../libzxnimage/libzxnimage.a ../../libretroimage/libretroimage.a -lm $(NETPBM_LIBS)
 
 ppmtoslr.o : ppmtoslr.c ppmtoslr.h
 writeslr.o : writeslr.c ppmtoslr.h
-../libzxntools/libzxntools.a : libzxntools
 
-libzxntools.a : ../libzxntools/libzxntools.a
-	$(CP) ../libzxntools/libzxntools.a .
-
-ppmtoslr.h : ../libzxntools/zxntools.h
+ppmtoslr.h : ../../libzxnimage/zxntools.h
 	touch $@
 
-.PHONY : clean distclean libzxntools
+libretroimage:
+	$(MAKE) -C ../../libretroimage libretroimage.a
+
+libzxnimage: libretroimage
+	$(MAKE) -C ../../libzxnimage libzxnimage.a
+
+.PHONY : all clean distclean libretroimage libzxnimage
 
 clean :
 	$(RM) $(OBJS)  *~
 
 distclean : clean
 	$(RM) ppmtoslr
-
-libzxntools :
-	$(MAKE) -C ../libzxntools
 
 install: all
 	$(CP) ppmtoslr $(PREFIX)/bin/

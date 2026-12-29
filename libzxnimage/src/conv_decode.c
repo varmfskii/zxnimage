@@ -5,7 +5,7 @@
 const uint8_t exp3_levels[8] = {0, 36, 73, 109, 146, 182, 219, 255};
 
 rgba_t decode_8bit(uint8_t b) {
-    return zxn_8bit_byte_to_rgb(b);
+    return rgb_from_8bit_byte(b);
 }
 
 rgba_t decode_ulaplus(uint8_t b) {

@@ -5,15 +5,15 @@
 int prep_image(const rgb_t *src, int w, int h, int aw, int ah,
                       rgb_t *out) {
     rgb_t crop = {0};
-    if (zxn_image_crop_aspect(src, aw, ah, &crop) != 0)
+    if (image_crop_aspect(src, aw, ah, &crop) != 0)
         return -1;
-    int rc = zxn_image_resize(&crop, w, h, out);
-    zxn_image_free(&crop);
+    int rc = image_resize(&crop, w, h, out);
+    image_free(&crop);
     return rc;
 }
 
 rgba_t quant_for_bits(rgba_t c, const conv_cfg_t *cfg) {
-    return cfg->x9bit ? zxn_quantize_9bit(c) : zxn_quantize_8bit(c);
+    return cfg->x9bit ? quantize_9bit(c) : quantize_8bit(c);
 }
 
 int conv_encode(const rgb_t *src, const conv_cfg_t *cfg,
@@ -25,10 +25,10 @@ int conv_encode(const rgb_t *src, const conv_cfg_t *cfg,
     *out_len = 0;
     *pal_n = 0;
 
-    const char *canon = zxn_dither_canonical(cfg->dither_name);
+    const char *canon = dither_canonical(cfg->dither_name);
     if (!canon)
         return -1;
-    if (cfg->dither_engine == 1 && !zxn_dither_is_legacy(canon))
+    if (cfg->dither_engine == 1 && !dither_is_legacy(canon))
         return -1;
 
     ext_pal_t ext;
@@ -63,7 +63,7 @@ int conv_encode(const rgb_t *src, const conv_cfg_t *cfg,
         if (prep_image(src, w, h, aw, ah, &img) != 0)
             return -1;
     } else {
-        img = zxn_image_alloc(w, h);
+        img = image_alloc(w, h);
         if (!img.dat)
             return -1;
         memcpy(img.dat[0], src->dat[0], (size_t)w * (size_t)h * sizeof(rgba_t));
@@ -73,7 +73,7 @@ int conv_encode(const rgb_t *src, const conv_cfg_t *cfg,
     memset(&dopt, 0, sizeof(dopt));
     int use_new = setup_dither(cfg, canon, &dopt);
     if (use_new < 0) {
-        zxn_image_free(&img);
+        image_free(&img);
         return -1;
     }
 
@@ -89,6 +89,6 @@ int conv_encode(const rgb_t *src, const conv_cfg_t *cfg,
         rc = encode_indexed(&img, cfg, &ext, canon, use_new, &dopt,
                             out, out_len, pal_out, pal_n);
     }
-    zxn_image_free(&img);
+    image_free(&img);
     return rc;
 }

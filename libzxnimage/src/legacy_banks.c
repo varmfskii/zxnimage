@@ -9,14 +9,14 @@ int legacy_banks(const rgb_t *helper, const zxn_pair_t *pairs, int npairs,
                         rgba_t *paper_bank, int *paper_n_out)
 {
     int n_ink, n_pap;
-    zxn_ulanext_tier(mask, &n_ink, &n_pap);
+    ulanext_tier(mask, &n_ink, &n_pap);
     /* pixel frequency in first-appearance order */
     rgba_t px_colors[512];
     double px_counts[512];
     int npx_colors = 0;
     size_t npx = (size_t)helper->x * (size_t)helper->y;
     for (size_t i = 0; i < npx; i++) {
-        rgba_t c = zxn_quantize_9bit(helper->dat[0][i]);
+        rgba_t c = quantize_9bit(helper->dat[0][i]);
         int found = -1;
         for (int k = 0; k < npx_colors; k++)
             if (px_colors[k].p[R] == c.p[R] && px_colors[k].p[G] == c.p[G] && px_colors[k].p[B] == c.p[B]) { found = k; break; }
@@ -77,7 +77,7 @@ int legacy_banks(const rgb_t *helper, const zxn_pair_t *pairs, int npairs,
         legacy_extend_unique(ink_bank, &in, limit, &black, 1);
         while (in < limit) ink_bank[in++] = (rgba_t){.p = {0, 0, 0, 255}};
         rgba_t sp = npk > 0 ? ranked_papers[0] : (rgba_t){.p = {0, 0, 0, 255}};
-        paper_bank[0] = zxn_quantize_8bit(sp);
+        paper_bank[0] = quantize_8bit(sp);
         *ink_n_out = 256;
         *paper_n_out = 1;
         return 0;

@@ -21,7 +21,7 @@ dithering code used by `libzxnimage` and by other retro target tools.
 - Generic old `libzxntools` helpers: allocation, PAM/PBM/PPM/PGM readers and
   writers, palette files, `rgb2index`, `palix`, `decimate` and distance
   functions.
-- Version data and functions: `retro_image_version`, `retro_version_info`
+- Version data and functions: `retro_image_version`, `version_info`
   and `libretroimagever`, plus `RETROIMAGE_VERSION*` macros.
 
 Screen file formats and platform screen memory layouts are not part of this

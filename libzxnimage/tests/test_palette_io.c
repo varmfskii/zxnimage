@@ -71,7 +71,7 @@ static void test_raw9_format(void) {
     rgba_t want[3] = {{.p = {0, 0, 0, 255}}, {.p = {255, 0, 255, 255}}, {.p = {0, 255, 255, 255}}};
     uint8_t raw[6];
     for (int i = 0; i < 3; i++)
-        zxn_rgb_to_9bit_bytes(want[i], &raw[2 * i], &raw[2 * i + 1]);
+        rgb_to_9bit_bytes(want[i], &raw[2 * i], &raw[2 * i + 1]);
     write_file("/tmp/pal_test_raw9.pal", raw, sizeof(raw));
     rgba_t pal[ZXN_MAX_PALETTE_COLORS];
     int n = 0;

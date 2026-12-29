@@ -10,7 +10,7 @@ void save_preview(const conv_cfg_t *cfg, rgb_t *preview,
         *rc = -1;
         return;
     }
-    *rc = zxn_image_save_ppm(cfg->preview_path, preview);
-    zxn_image_free(preview);
+    *rc = image_save_ppm(cfg->preview_path, preview);
+    image_free(preview);
     *preview_live = 0;
 }

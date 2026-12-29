@@ -30,7 +30,6 @@ palette file use the default palette of the ZX Spectrum Next.
 - imagetoasm - convert an image to assembly language source for ZX Next sprites or tiles
 - libretroimage library - generic retro image library
 - libzxnimage library - ZX Spectrum Next image library, built on libretroimage
-- libzxntools library - support functions for tools
 - paltoasm - convert a palette file to assembly source code
 - paltoppm - convert a palette file to ppm
 - pbmtoshr - convert a pbm file to a Timex hi-resolution screen dump
@@ -88,9 +87,13 @@ x86-64.
 
 ## Building
 
-1. Install libnetpbm for your platorm
-2. check if pam.h is located in a directory in your include path (/usr/linclude/pam.h) , or in the netpbm directory in your include path (/usr/include/netpbm/pam.h)
-3. if in your path "make", if in subdirectory "PAMPREFIX=1 make"
+1. Install libnetpbm and its headers for your platform
+2. run "make"
+
+The Makefiles ask `netpbm-config` for the compiler and linker flags. If
+`netpbm-config` is not available, they look for `pam.h` in the common system
+include directories (for example `/usr/include/netpbm/pam.h`). The headers in
+the `include` directory are used as a fallback.
 
 ## Suggestions etc.
 

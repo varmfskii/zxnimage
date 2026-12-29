@@ -60,8 +60,11 @@ def main() -> int:
         td = Path(td)
         dump = td / "dump_outputs"
         subprocess.run([
-            "gcc", "-O2", "-std=c99", f"-I{ROOT}", str(HERE / "dump_outputs.c"),
-            str(ROOT / "libzxnimage.a"), "-lm", "-o", str(dump)
+            "gcc", "-O2", "-std=c99", f"-I{ROOT}",
+            f"-I{ROOT.parent / 'libretroimage'}", str(HERE / "dump_outputs.c"),
+            str(ROOT / "libzxnimage.a"),
+            str(ROOT.parent / "libretroimage" / "libretroimage.a"),
+            "-lm", "-o", str(dump)
         ], check=True)
         img = make_fixture()
         ppm = td / "img.ppm"

@@ -20,7 +20,7 @@ const nkernel_t NKERNELS[] = {
     {"atkinson", 8, 6, {{1,0,1},{2,0,1},{-1,1,1},{0,1,1},{1,1,1},{0,2,1}}}
 };
 
-void retro_halftone4_ranks(int out[16])
+void halftone4_ranks(int out[16])
 {
     static const int ht[16] = {12, 5, 6, 13, 4, 0, 1, 7, 11, 3, 2, 8, 15, 10, 9, 14};
     memcpy(out, ht, sizeof(ht));
@@ -28,7 +28,7 @@ void retro_halftone4_ranks(int out[16])
 
 int algo_family(const char *algo)
 {
-    return retro_dither_classify(algo);
+    return dither_classify(algo);
 }
 
 double sqd3(const double a[3], const double b[3])
@@ -54,21 +54,21 @@ double clampd(double v, double lo, double hi)
     return v;
 }
 
-int retro_dither_palette(const rgb_t *img, const rgba_t *pal, int n,
+int dither_palette(const rgb_t *img, const rgba_t *pal, int n,
                        const retro_dither_options_t *opt,
                        uint8_t *indices_out, rgb_t *preview_out)
 {
     return dither_palette_impl(img, pal, n, opt, indices_out, preview_out);
 }
 
-int retro_dither_pairs(const rgb_t *img, const rgba_t *ink,
+int dither_pairs(const rgb_t *img, const rgba_t *ink,
                      const rgba_t *paper, const retro_dither_options_t *opt,
                      uint8_t *mask_out, rgb_t *preview_out)
 {
     return dither_pairs_impl(img, ink, paper, opt, mask_out, preview_out);
 }
 
-int retro_dither_indexed_8bit(const rgb_t *img, const rgba_t *pal, int n,
+int dither_indexed_8bit(const rgb_t *img, const rgba_t *pal, int n,
                             const retro_dither_options_t *opt,
                             uint8_t *indices_out, rgb_t *preview_out)
 {

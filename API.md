@@ -9,16 +9,16 @@ The code is split into two libraries:
 - `libzxnimage`: ZX Spectrum Next support. It requires `libretroimage` and
   adds ULAplus, ULANext, attribute selection, Next palette encoding, screen
   packing, the screen converter engine and the ZX-specific old
-  `libzxntools` functions. The old `zxn_*` names of generic functions are
-  kept as compatibility wrappers.
+  `libzxntools` functions.
 
 ## Headers and linking
 
 - `libretroimage/retroimage.h`: public API of `libretroimage`.
 - `libzxnimage/zxnimage.h`: public API of `libzxnimage`. It includes
-  `../libretroimage/retroimage.h`.
+  `retroimage.h`, so add both header directories to the include path.
 - `libzxnimage/zxntools.h`: old compatibility include. It includes `<pam.h>`
-  (or `<netpbm/pam.h>` when `PAMPREFIX` is defined) and then `zxnimage.h`.
+  and then `zxnimage.h`. Add the netpbm include directory to the compiler
+  path, for example with `netpbm-config --cflags`.
 - `libzxnimage/conv.h`: shared converter engine. See
   [CONVERT.md](CONVERT.md).
 
@@ -47,7 +47,7 @@ library. The macros describe the version the program was built against.
 - `libretroimage`: macros `RETROIMAGE_VERSION_MAJOR`,
   `RETROIMAGE_VERSION_MINOR`, `RETROIMAGE_VERSION_PATCH`,
   `RETROIMAGE_VERSION`, `RETROIMAGE_VERSION_STRING` and `RETROIMAGE_DATE`;
-  data `retro_image_version`; functions `retro_version_info` and
+  data `retro_image_version`; functions `version_info` and
   `libretroimagever`.
 - `libzxnimage`: macros `ZXNIMAGE_VERSION_MAJOR`,
   `ZXNIMAGE_VERSION_MINOR`, `ZXNIMAGE_VERSION_PATCH`,
@@ -83,7 +83,7 @@ typedef struct rgb_t {
 
 An image with `x` columns and `y` rows. `gray != 0` selects 8-bit grayscale
 rows in `gdat`; otherwise `dat` holds `rgba_t` rows. Allocate with
-`retro_image_alloc` or `new_rgb`; free with `retro_image_free` or `free_rgb`.
+`image_alloc` or `new_rgb`; free with `image_free` or `free_rgb`.
 
 ```c
 typedef struct pal_t {
@@ -165,8 +165,8 @@ typedef struct {
 } retro_dither_options_t;
 ```
 
-Options for the dithering engine. Use `retro_dither_options_init` or
-`retro_dither_options_default` before use.
+Options for the dithering engine. Use `dither_options_init` or
+`dither_options_default` before use.
 
 ### `libzxnimage` types (`zxnimage.h`)
 
@@ -260,49 +260,49 @@ loaded library.
 
 | Function | Prototype | Description |
 | --- | --- | --- |
-| `retro_version_info` | `const retro_version_t *retro_version_info(void);` | Return the run-time version data of the loaded library. |
+| `version_info` | `const retro_version_t *version_info(void);` | Return the run-time version data of the loaded library. |
 | `libretroimagever` | `int libretroimagever(int print);` | Return the version code. Print the version to stderr when `print != 0`. |
 
 ### Colour functions
 
 | Function | Prototype | Description |
 | --- | --- | --- |
-| `retro_quantize_9bit` | `rgba_t retro_quantize_9bit(rgba_t c);` | Snap a colour to the 9-bit (3:3:3) grid. Alpha becomes 255. |
-| `retro_quantize_8bit` | `rgba_t retro_quantize_8bit(rgba_t c);` | Snap a colour to the 8-bit (3:3:2) grid. Alpha becomes 255. |
-| `retro_rgb_to_8bit_byte` | `uint8_t retro_rgb_to_8bit_byte(rgba_t c);` | Pack RGB as an 8-bit RRRGGGBB byte. |
-| `retro_rgb_to_9bit_bytes` | `void retro_rgb_to_9bit_bytes(rgba_t c, uint8_t *byte0, uint8_t *byte1);` | Encode RGB as two 9-bit colour bytes. Either output pointer may be `NULL`. |
-| `retro_9bit_bytes_to_rgb` | `rgba_t retro_9bit_bytes_to_rgb(uint8_t byte0, uint8_t byte1);` | Decode two 9-bit colour bytes to RGB. Alpha is 255. |
-| `retro_8bit_byte_to_rgb` | `rgba_t retro_8bit_byte_to_rgb(uint8_t value);` | Decode an 8-bit RRRGGGBB byte to RGB. Alpha is 255. |
-| `retro_luma` | `int retro_luma(rgba_t c);` | Return brightness `299*R + 587*G + 114*B`. |
+| `quantize_9bit` | `rgba_t quantize_9bit(rgba_t c);` | Snap a colour to the 9-bit (3:3:3) grid. Alpha becomes 255. |
+| `quantize_8bit` | `rgba_t quantize_8bit(rgba_t c);` | Snap a colour to the 8-bit (3:3:2) grid. Alpha becomes 255. |
+| `rgb_to_8bit_byte` | `uint8_t rgb_to_8bit_byte(rgba_t c);` | Pack RGB as an 8-bit RRRGGGBB byte. |
+| `rgb_to_9bit_bytes` | `void rgb_to_9bit_bytes(rgba_t c, uint8_t *byte0, uint8_t *byte1);` | Encode RGB as two 9-bit colour bytes. Either output pointer may be `NULL`. |
+| `rgb_from_9bit_bytes` | `rgba_t rgb_from_9bit_bytes(uint8_t byte0, uint8_t byte1);` | Decode two 9-bit colour bytes to RGB. Alpha is 255. |
+| `rgb_from_8bit_byte` | `rgba_t rgb_from_8bit_byte(uint8_t value);` | Decode an 8-bit RRRGGGBB byte to RGB. Alpha is 255. |
+| `luma` | `int luma(rgba_t c);` | Return brightness `299*R + 587*G + 114*B`. |
 
 ### Dither name functions
 
 | Function | Prototype | Description |
 | --- | --- | --- |
-| `retro_dither_canonical` | `const char *retro_dither_canonical(const char *name);` | Return the canonical algorithm name for a name or alias, or `NULL` if unknown. |
-| `retro_dither_is_legacy` | `int retro_dither_is_legacy(const char *name);` | Return non-zero if the name is one of the original four legacy dithers. |
-| `retro_dither_classify` | `int retro_dither_classify(const char *name);` | Return `0` = none, `1` = two-colour, `2` = multicolour, `-1` = unknown. |
+| `dither_canonical` | `const char *dither_canonical(const char *name);` | Return the canonical algorithm name for a name or alias, or `NULL` if unknown. |
+| `dither_is_legacy` | `int dither_is_legacy(const char *name);` | Return non-zero if the name is one of the original four legacy dithers. |
+| `dither_classify` | `int dither_classify(const char *name);` | Return `0` = none, `1` = two-colour, `2` = multicolour, `-1` = unknown. |
 
 ### Image helpers
 
 | Function | Prototype | Description |
 | --- | --- | --- |
-| `retro_image_alloc` | `rgb_t retro_image_alloc(int w, int h);` | Allocate a zeroed RGB image with alpha 255. Returns `x = y = 0` and `dat = NULL` on error. |
-| `retro_image_free` | `void retro_image_free(rgb_t *img);` | Free an image and clear the `rgb_t` to zero. |
-| `retro_image_load_ppm` | `int retro_image_load_ppm(const char *path, rgb_t *out);` | Load a P3 or P6 PPM file. Returns 0 on success, -1 on error; on error `*out` is not changed. |
-| `retro_image_save_ppm` | `int retro_image_save_ppm(const char *path, const rgb_t *img);` | Save an image as a binary P6 PPM file. |
-| `retro_image_crop_aspect` | `int retro_image_crop_aspect(const rgb_t *src, int target_w, int target_h, rgb_t *out);` | Center-crop `src` to the target aspect ratio and allocate `out`. |
-| `retro_image_resize` | `int retro_image_resize(const rgb_t *src, int w, int h, rgb_t *out);` | Resize `src` with bilinear sampling and allocate `out`. |
+| `image_alloc` | `rgb_t image_alloc(int w, int h);` | Allocate a zeroed RGB image with alpha 255. Returns `x = y = 0` and `dat = NULL` on error. |
+| `image_free` | `void image_free(rgb_t *img);` | Free an image and clear the `rgb_t` to zero. |
+| `image_load_ppm` | `int image_load_ppm(const char *path, rgb_t *out);` | Load a P3 or P6 PPM file. Returns 0 on success, -1 on error; on error `*out` is not changed. |
+| `image_save_ppm` | `int image_save_ppm(const char *path, const rgb_t *img);` | Save an image as a binary P6 PPM file. |
+| `image_crop_aspect` | `int image_crop_aspect(const rgb_t *src, int target_w, int target_h, rgb_t *out);` | Center-crop `src` to the target aspect ratio and allocate `out`. |
+| `image_resize` | `int image_resize(const rgb_t *src, int w, int h, rgb_t *out);` | Resize `src` with bilinear sampling and allocate `out`. |
 
 ### Palette builders
 
 | Function | Prototype | Description |
 | --- | --- | --- |
-| `retro_build_indexed_palette` | `int retro_build_indexed_palette(const rgb_t *img, int size, rgba_t *out, int *out_n);` | Legacy indexed palette: the most frequent distinct image colours. |
-| `retro_build_nodither_palette` | `int retro_build_nodither_palette(const rgb_t *img, int size, rgba_t *out, int *out_n);` | Legacy no-dither palette: median cut over image colours. |
-| `retro_build_corner_mediancut_palette` | `int retro_build_corner_mediancut_palette(const rgb_t *img, int size, rgba_t *out, int *out_n);` | Legacy corner median-cut palette. |
-| `retro_build_kmeans_palette` | `int retro_build_kmeans_palette(const rgb_t *img, int size, int bits, retro_metric_t metric, double weight_power, unsigned seed, rgba_t *out, int *out_n);` | K-means palette on the 8-bit or 9-bit grid. `weight_power <= 0` uses the method default. |
-| `retro_build_cube_palette` | `int retro_build_cube_palette(const rgb_t *img, int size, int bits, retro_metric_t metric, double weight_power, unsigned seed, rgba_t *out, int *out_n);` | Cube palette on the 8-bit or 9-bit grid. `weight_power <= 0` uses the method default. |
+| `build_indexed_palette` | `int build_indexed_palette(const rgb_t *img, int size, rgba_t *out, int *out_n);` | Legacy indexed palette: the most frequent distinct image colours. |
+| `build_nodither_palette` | `int build_nodither_palette(const rgb_t *img, int size, rgba_t *out, int *out_n);` | Legacy no-dither palette: median cut over image colours. |
+| `build_corner_palette` | `int build_corner_palette(const rgb_t *img, int size, rgba_t *out, int *out_n);` | Legacy corner median-cut palette. |
+| `build_kmeans_palette` | `int build_kmeans_palette(const rgb_t *img, int size, int bits, retro_metric_t metric, double weight_power, unsigned seed, rgba_t *out, int *out_n);` | K-means palette on the 8-bit or 9-bit grid. `weight_power <= 0` uses the method default. |
+| `build_cube_palette` | `int build_cube_palette(const rgb_t *img, int size, int bits, retro_metric_t metric, double weight_power, unsigned seed, rgba_t *out, int *out_n);` | Cube palette on the 8-bit or 9-bit grid. `weight_power <= 0` uses the method default. |
 
 All palette builders return 0 on success and -1 on error. `out_n` is at
 least 2 and at most the requested size.
@@ -311,32 +311,32 @@ least 2 and at most the requested size.
 
 | Function | Prototype | Description |
 | --- | --- | --- |
-| `retro_palette_options_default` | `void retro_palette_options_default(retro_palette_options_t *opt);` | Fill `opt` with default palette options. Does nothing if `NULL`. |
-| `retro_palette_resolve_method` | `const char *retro_palette_resolve_method(const retro_palette_options_t *opt);` | Validate options and return the static method name (`grid`, `kmeans`, `cube`, `legacy`), or `NULL` if invalid. |
-| `retro_choose_palette` | `int retro_choose_palette(const rgb_t *img, const retro_palette_options_t *opt, retro_palette_result_t *out);` | Choose a simple palette for `img`. `opt` may be `NULL` for defaults. Call `retro_palette_result_free` on success. |
-| `retro_palette_result_free` | `void retro_palette_result_free(retro_palette_result_t *r);` | Free the palette in `r` and clear the result to zero. |
+| `palette_options_default` | `void palette_options_default(retro_palette_options_t *opt);` | Fill `opt` with default palette options. Does nothing if `NULL`. |
+| `palette_resolve_method` | `const char *palette_resolve_method(const retro_palette_options_t *opt);` | Validate options and return the static method name (`grid`, `kmeans`, `cube`, `legacy`), or `NULL` if invalid. |
+| `choose_palette` | `int choose_palette(const rgb_t *img, const retro_palette_options_t *opt, retro_palette_result_t *out);` | Choose a simple palette for `img`. `opt` may be `NULL` for defaults. Call `palette_result_free` on success. |
+| `palette_result_free` | `void palette_result_free(retro_palette_result_t *r);` | Free the palette in `r` and clear the result to zero. |
 
 ### Dither options and threshold maps
 
 | Function | Prototype | Description |
 | --- | --- | --- |
-| `retro_dither_options_init` | `int retro_dither_options_init(retro_dither_options_t *opt, const char *algorithm);` | Fill `opt` with defaults and the canonical form of `algorithm`. Returns 0, or -1 for a `NULL` `opt` or unknown algorithm. |
-| `retro_dither_options_default` | `void retro_dither_options_default(retro_dither_options_t *opt);` | Fill `opt` with defaults using `"floyd-steinberg"`. Does nothing if `NULL`. |
-| `retro_bayer_matrix` | `int retro_bayer_matrix(int n, int *out);` | Fill `out` with an `n` by `n` Bayer rank matrix. `n` must be a power of two. |
-| `retro_halftone4_ranks` | `void retro_halftone4_ranks(int out[16]);` | Fill `out` with the 4x4 halftone ranks 0 to 15. |
-| `retro_blue_noise_ranks` | `int retro_blue_noise_ranks(int n, double sigma, uint32_t seed, int *out);` | Fill `out` with an `n` by `n` blue-noise rank matrix. `sigma > 0` sets the kernel width. |
-| `retro_threshold_map` | `int retro_threshold_map(const char *algorithm, int w, int h, uint32_t seed, double strength, double *out);` | Fill `out` (`w*h` entries) with thresholds in `(0,1)` from a dither name. |
+| `dither_options_init` | `int dither_options_init(retro_dither_options_t *opt, const char *algorithm);` | Fill `opt` with defaults and the canonical form of `algorithm`. Returns 0, or -1 for a `NULL` `opt` or unknown algorithm. |
+| `dither_options_default` | `void dither_options_default(retro_dither_options_t *opt);` | Fill `opt` with defaults using `"floyd-steinberg"`. Does nothing if `NULL`. |
+| `bayer_matrix` | `int bayer_matrix(int n, int *out);` | Fill `out` with an `n` by `n` Bayer rank matrix. `n` must be a power of two. |
+| `halftone4_ranks` | `void halftone4_ranks(int out[16]);` | Fill `out` with the 4x4 halftone ranks 0 to 15. |
+| `blue_noise_ranks` | `int blue_noise_ranks(int n, double sigma, uint32_t seed, int *out);` | Fill `out` with an `n` by `n` blue-noise rank matrix. `sigma > 0` sets the kernel width. |
+| `threshold_map` | `int threshold_map(const char *algorithm, int w, int h, uint32_t seed, double strength, double *out);` | Fill `out` (`w*h` entries) with thresholds in `(0,1)` from a dither name. |
 
 ### Dither contexts and adapters
 
 | Function | Prototype | Description |
 | --- | --- | --- |
-| `retro_dither_palette` | `int retro_dither_palette(const rgb_t *img, const rgba_t *pal, int n, const retro_dither_options_t *opt, uint8_t *indices_out, rgb_t *preview_out);` | Dither to `w*h` palette indices into the palette as given. `preview_out` may be `NULL`. |
-| `retro_dither_pairs` | `int retro_dither_pairs(const rgb_t *img, const rgba_t *ink, const rgba_t *paper, const retro_dither_options_t *opt, uint8_t *mask_out, rgb_t *preview_out);` | Dither per-pixel ink/paper arrays. `mask_out` receives 1 where ink is selected. |
-| `retro_dither_cells` | `int retro_dither_cells(const rgb_t *img, const rgba_t *cell_ink, const rgba_t *cell_paper, int cell_w, int cell_h, const retro_dither_options_t *opt, uint8_t *mask_out, rgb_t *preview_out);` | Dither with one ink/paper pair per cell of `cell_w` by `cell_h` pixels. Cell arrays are row-major; `mask_out` receives `w*h` bytes. |
-| `retro_dither_indexed_8bit` | `int retro_dither_indexed_8bit(const rgb_t *img, const rgba_t *pal, int n, const retro_dither_options_t *opt, uint8_t *indices_out, rgb_t *preview_out);` | Dither to 8-bit indices (`w*h` bytes). |
-| `retro_dither_nibble_packed` | `int retro_dither_nibble_packed(const rgb_t *img, const rgba_t *pal, int n, const retro_dither_options_t *opt, uint8_t *packed_out, uint8_t *nibble_grid_out, rgb_t *preview_out);` | Dither to nibbles: `(w/2)*h` high-nibble-first bytes and an optional `w*h` nibble grid. |
-| `retro_dither_shr_two_color` | `int retro_dither_shr_two_color(const rgb_t *img, rgba_t c_paper, rgba_t c_ink, const retro_dither_options_t *opt, uint8_t *linear_bitmap_out, rgb_t *preview_out);` | Dither a 512x192 two-colour image to a row-major linear bitmap (`(w/8)*h` bytes). |
+| `dither_palette` | `int dither_palette(const rgb_t *img, const rgba_t *pal, int n, const retro_dither_options_t *opt, uint8_t *indices_out, rgb_t *preview_out);` | Dither to `w*h` palette indices into the palette as given. `preview_out` may be `NULL`. |
+| `dither_pairs` | `int dither_pairs(const rgb_t *img, const rgba_t *ink, const rgba_t *paper, const retro_dither_options_t *opt, uint8_t *mask_out, rgb_t *preview_out);` | Dither per-pixel ink/paper arrays. `mask_out` receives 1 where ink is selected. |
+| `dither_cells` | `int dither_cells(const rgb_t *img, const rgba_t *cell_ink, const rgba_t *cell_paper, int cell_w, int cell_h, const retro_dither_options_t *opt, uint8_t *mask_out, rgb_t *preview_out);` | Dither with one ink/paper pair per cell of `cell_w` by `cell_h` pixels. Cell arrays are row-major; `mask_out` receives `w*h` bytes. |
+| `dither_indexed_8bit` | `int dither_indexed_8bit(const rgb_t *img, const rgba_t *pal, int n, const retro_dither_options_t *opt, uint8_t *indices_out, rgb_t *preview_out);` | Dither to 8-bit indices (`w*h` bytes). |
+| `dither_nibble_packed` | `int dither_nibble_packed(const rgb_t *img, const rgba_t *pal, int n, const retro_dither_options_t *opt, uint8_t *packed_out, uint8_t *nibble_grid_out, rgb_t *preview_out);` | Dither to nibbles: `(w/2)*h` high-nibble-first bytes and an optional `w*h` nibble grid. |
+| `dither_shr_two_color` | `int dither_shr_two_color(const rgb_t *img, rgba_t c_paper, rgba_t c_ink, const retro_dither_options_t *opt, uint8_t *linear_bitmap_out, rgb_t *preview_out);` | Dither a 512x192 two-colour image to a row-major linear bitmap (`(w/8)*h` bytes). |
 
 Each returns 0 on success and -1 on error. `preview_out` may be `NULL`.
 
@@ -344,10 +344,10 @@ Each returns 0 on success and -1 on error. `preview_out` may be `NULL`.
 
 | Function | Prototype | Description |
 | --- | --- | --- |
-| `retro_legacy_dither_indexed` | `int retro_legacy_dither_indexed(const rgb_t *img, const rgba_t *pal, int n, const char *mode, double error_clamp, uint8_t *indices_out, rgb_t *preview_out);` | Legacy indexed dither. `mode` is `none`, `bayer`, `floyd-steinberg` or `atkinson`. |
-| `retro_legacy_dither_nibble` | `int retro_legacy_dither_nibble(const rgb_t *img, const rgba_t *pal, int n, const char *mode, double error_clamp, uint8_t *packed_out, uint8_t *nibbles_out, rgb_t *preview_out);` | Legacy nibble dither: `(w/2)*h` packed bytes and an optional `w*h` nibble grid. |
-| `retro_legacy_dither_shr` | `int retro_legacy_dither_shr(const rgb_t *img, rgba_t c_paper, rgba_t c_ink, const char *mode, double error_clamp, uint8_t *bitmap_out, rgb_t *preview_out);` | Legacy two-colour dither to a linear bitmap. Width must be a multiple of 8. |
-| `retro_legacy_dither_cells` | `int retro_legacy_dither_cells(const rgb_t *img, const rgba_t *cell_ink, const rgba_t *cell_paper, int cell_w, int cell_h, const char *mode, double error_clamp, uint8_t *mask_out, rgb_t *preview_out);` | Legacy attribute-cell dither with one ink/paper pair per cell. `mask_out` receives `w*h` bytes set to 1 for ink. |
+| `legacy_dither_indexed` | `int legacy_dither_indexed(const rgb_t *img, const rgba_t *pal, int n, const char *mode, double error_clamp, uint8_t *indices_out, rgb_t *preview_out);` | Legacy indexed dither. `mode` is `none`, `bayer`, `floyd-steinberg` or `atkinson`. |
+| `legacy_dither_nibble` | `int legacy_dither_nibble(const rgb_t *img, const rgba_t *pal, int n, const char *mode, double error_clamp, uint8_t *packed_out, uint8_t *nibbles_out, rgb_t *preview_out);` | Legacy nibble dither: `(w/2)*h` packed bytes and an optional `w*h` nibble grid. |
+| `legacy_dither_shr` | `int legacy_dither_shr(const rgb_t *img, rgba_t c_paper, rgba_t c_ink, const char *mode, double error_clamp, uint8_t *bitmap_out, rgb_t *preview_out);` | Legacy two-colour dither to a linear bitmap. Width must be a multiple of 8. |
+| `legacy_dither_cells` | `int legacy_dither_cells(const rgb_t *img, const rgba_t *cell_ink, const rgba_t *cell_paper, int cell_w, int cell_h, const char *mode, double error_clamp, uint8_t *mask_out, rgb_t *preview_out);` | Legacy attribute-cell dither with one ink/paper pair per cell. `mask_out` receives `w*h` bytes set to 1 for ink. |
 
 `error_clamp` is in 0 to 255 units. Each returns 0 on success and -1 on error.
 `preview_out` may be `NULL`.
@@ -356,7 +356,7 @@ Each returns 0 on success and -1 on error. `preview_out` may be `NULL`.
 
 | Function | Prototype | Description |
 | --- | --- | --- |
-| `retro_pack_nibbles` | `int retro_pack_nibbles(const uint8_t *nibble_grid, int w, int h, uint8_t *out);` | Pack a row-major nibble grid (`w` even, values 0 to 15) into high-nibble-first bytes (`(w/2)*h` bytes). |
+| `pack_nibbles` | `int pack_nibbles(const uint8_t *nibble_grid, int w, int h, uint8_t *out);` | Pack a row-major nibble grid (`w` even, values 0 to 15) into high-nibble-first bytes (`(w/2)*h` bytes). |
 
 ### Generic old `libzxntools` API
 
@@ -404,10 +404,10 @@ loaded library.
 
 | Function | Prototype | Description |
 | --- | --- | --- |
-| `zxn_rgb_to_ulaplus_byte` | `uint8_t zxn_rgb_to_ulaplus_byte(rgba_t c);` | Pack RGB as a ULAplus GGGRRRBB byte. |
-| `zxn_resolve_ulanext_mask` | `int zxn_resolve_ulanext_mask(int ink_colors, int paper_colors, uint8_t *mask);` | Resolve a ULANext mask from a count (`-1` = not given). Returns 0, or -1 for invalid input. |
-| `zxn_ulanext_tier` | `int zxn_ulanext_tier(uint8_t mask, int *n_ink, int *n_paper);` | Return ink and paper tier sizes for a mask. Either pointer may be `NULL`. |
-| `zxn_classic_16_palette` | `void zxn_classic_16_palette(rgba_t out[16], rgba_t bright_black);` | Build the 16-colour ULA/TS2068 palette; `out[8]` becomes `bright_black`. |
+| `rgb_to_ulaplus_byte` | `uint8_t rgb_to_ulaplus_byte(rgba_t c);` | Pack RGB as a ULAplus GGGRRRBB byte. |
+| `resolve_ulanext_mask` | `int resolve_ulanext_mask(int ink_colors, int paper_colors, uint8_t *mask);` | Resolve a ULANext mask from a count (`-1` = not given). Returns 0, or -1 for invalid input. |
+| `ulanext_tier` | `int ulanext_tier(uint8_t mask, int *n_ink, int *n_paper);` | Return ink and paper tier sizes for a mask. Either pointer may be `NULL`. |
+| `classic_16_palette` | `void classic_16_palette(rgba_t out[16], rgba_t bright_black);` | Build the 16-colour ULA/TS2068 palette; `out[8]` becomes `bright_black`. |
 
 ### Palette selection
 
@@ -422,22 +422,22 @@ loaded library.
 
 | Function | Prototype | Description |
 | --- | --- | --- |
-| `zxn_attr_ctx_init` | `int zxn_attr_ctx_init(zxn_attr_ctx_t *ctx);` | Initialise a classic context with bright black `(0,0,0)` and no banks. |
-| `zxn_attr_ctx_init_bright` | `int zxn_attr_ctx_init_bright(zxn_attr_ctx_t *ctx, rgba_t bright_black);` | Initialise a classic context with a custom bright black. |
-| `zxn_attr_ctx_free` | `void zxn_attr_ctx_free(zxn_attr_ctx_t *ctx);` | Free owned palettes and clear `ctx`. Borrowed banks are not freed. |
-| `zxn_decode_attribute_colors` | `void zxn_decode_attribute_colors(uint8_t attr_byte, const zxn_attr_ctx_t *ctx, rgba_t *ink, rgba_t *paper);` | Decode an attribute byte to ink and paper colours. Missing banks fall back to black. |
-| `zxn_choose_attributes` | `int zxn_choose_attributes(const rgb_t *img, const zxn_attr_ctx_t *ctx, int mode_8x1, uint8_t *attrs_out);` | Choose a 24x32 (8x8 cells) or 192x32 (8x1 cells) attribute grid. Returns rows written, or -1. |
-| `zxn_expand_attributes_to_scanlines` | `int zxn_expand_attributes_to_scanlines(const uint8_t *attrs, int rows, int mode_8x1, uint8_t *out_192x32);` | Expand 24x32 or 192x32 attributes to the 192x32 scanline grid. |
-| `zxn_find_unconstrained_best_pairs` | `int zxn_find_unconstrained_best_pairs(const rgb_t *helper_9bit, int mode_8x1, zxn_pair_t *out);` | Find the best two-colour pair for each cell of a 256x192 helper image. |
-| `zxn_choose_shr_two_colors` | `uint8_t zxn_choose_shr_two_colors(const rgb_t *img, const zxn_attr_ctx_t *ctx, rgba_t *c_paper, rgba_t *c_ink);` | Choose the best two colours for a 512x192 SHR image. Returns the attribute byte (`0x38` on error). |
+| `attr_ctx_init` | `int attr_ctx_init(zxn_attr_ctx_t *ctx);` | Initialise a classic context with bright black `(0,0,0)` and no banks. |
+| `attr_ctx_init_bright` | `int attr_ctx_init_bright(zxn_attr_ctx_t *ctx, rgba_t bright_black);` | Initialise a classic context with a custom bright black. |
+| `attr_ctx_free` | `void attr_ctx_free(zxn_attr_ctx_t *ctx);` | Free owned palettes and clear `ctx`. Borrowed banks are not freed. |
+| `decode_attribute_colors` | `void decode_attribute_colors(uint8_t attr_byte, const zxn_attr_ctx_t *ctx, rgba_t *ink, rgba_t *paper);` | Decode an attribute byte to ink and paper colours. Missing banks fall back to black. |
+| `choose_attributes` | `int choose_attributes(const rgb_t *img, const zxn_attr_ctx_t *ctx, int mode_8x1, uint8_t *attrs_out);` | Choose a 24x32 (8x8 cells) or 192x32 (8x1 cells) attribute grid. Returns rows written, or -1. |
+| `expand_attributes` | `int expand_attributes(const uint8_t *attrs, int rows, int mode_8x1, uint8_t *out_192x32);` | Expand 24x32 or 192x32 attributes to the 192x32 scanline grid. |
+| `find_best_pairs` | `int find_best_pairs(const rgb_t *helper_9bit, int mode_8x1, zxn_pair_t *out);` | Find the best two-colour pair for each cell of a 256x192 helper image. |
+| `choose_shr_colors` | `uint8_t choose_shr_colors(const rgb_t *img, const zxn_attr_ctx_t *ctx, rgba_t *c_paper, rgba_t *c_ink);` | Choose the best two colours for a 512x192 SHR image. Returns the attribute byte (`0x38` on error). |
 
 ### Attribute dithering
 
 | Function | Prototype | Description |
 | --- | --- | --- |
-| `zxn_legacy_dither_ordered_bayer` | `int zxn_legacy_dither_ordered_bayer(const rgb_t *img, const uint8_t *attr_scanlines_192x32, const zxn_attr_ctx_t *ctx, int use_bayer, uint8_t *bitmap_grid_out, rgb_t *preview_out);` | Ordered or two-colour dither using 192x32 attributes. `bitmap_grid_out` receives `24*32*8` bytes. |
-| `zxn_legacy_dither_error_diffusion` | `int zxn_legacy_dither_error_diffusion(const rgb_t *img, const uint8_t *attr_scanlines_192x32, const zxn_attr_ctx_t *ctx, const char *kernel, double error_clamp, uint8_t *bitmap_grid_out, rgb_t *preview_out);` | Error-diffusion dither using 192x32 attributes. `bitmap_grid_out` receives `24*32*8` bytes. |
-| `zxn_dither_attribute_cells` | `int zxn_dither_attribute_cells(const rgb_t *img, const uint8_t *attr_scanlines_192x32, const zxn_attr_ctx_t *ctx, const zxn_dither_options_t *opt, uint8_t *bitmap_grid_out, rgb_t *preview_out);` | Dither attribute cells with the new engine. `bitmap_grid_out` receives `24*32*8` bytes. |
+| `legacy_dither_ordered_bayer` | `int legacy_dither_ordered_bayer(const rgb_t *img, const uint8_t *attr_scanlines_192x32, const zxn_attr_ctx_t *ctx, int use_bayer, uint8_t *bitmap_grid_out, rgb_t *preview_out);` | Ordered or two-colour dither using 192x32 attributes. `bitmap_grid_out` receives `24*32*8` bytes. |
+| `legacy_dither_diffusion` | `int legacy_dither_diffusion(const rgb_t *img, const uint8_t *attr_scanlines_192x32, const zxn_attr_ctx_t *ctx, const char *kernel, double error_clamp, uint8_t *bitmap_grid_out, rgb_t *preview_out);` | Error-diffusion dither using 192x32 attributes. `bitmap_grid_out` receives `24*32*8` bytes. |
+| `dither_attribute_cells` | `int dither_attribute_cells(const rgb_t *img, const uint8_t *attr_scanlines_192x32, const zxn_attr_ctx_t *ctx, const zxn_dither_options_t *opt, uint8_t *bitmap_grid_out, rgb_t *preview_out);` | Dither attribute cells with the new engine. `bitmap_grid_out` receives `24*32*8` bytes. |
 
 `preview_out` may be `NULL` in all three functions.
 
@@ -445,16 +445,16 @@ loaded library.
 
 | Function | Prototype | Description |
 | --- | --- | --- |
-| `zxn_pack_zx_screen` | `int zxn_pack_zx_screen(const uint8_t *bitmap_grid, const uint8_t *attr_grid, uint8_t *out);` | Pack a ZX Spectrum screen (`6912` bytes). |
-| `zxn_pack_shc_screen` | `int zxn_pack_shc_screen(const uint8_t *bitmap_grid, const uint8_t *attr_rows, uint8_t *out);` | Pack an SHC screen (`12288` bytes). |
-| `zxn_pack_mlt_screen` | `int zxn_pack_mlt_screen(const uint8_t *bitmap_grid, const uint8_t *attr_rows, uint8_t *out);` | Pack an MLT screen (`12288` bytes). |
-| `zxn_pack_mc_screen` | `int zxn_pack_mc_screen(const uint8_t *bitmap_grid, const uint8_t *attr_rows, uint8_t *out);` | Pack an MC screen (`12288` bytes). |
-| `zxn_pack_shr_screen` | `int zxn_pack_shr_screen(const uint8_t *linear_bitmap, uint8_t *out);` | Pack a 512x192 SHR linear bitmap (`12288` bytes). |
-| `zxn_pack_sl2_320x256_linear` | `int zxn_pack_sl2_320x256_linear(const uint8_t *indices, uint8_t *out);` | Convert 320x256 row-major indices to column-major Layer 2 (`81920` bytes). |
-| `zxn_pack_sl2_640x256_linear` | `int zxn_pack_sl2_640x256_linear(const uint8_t *nibble_grid, uint8_t *out);` | Pack a 640x256 nibble grid to column-pair Layer 2 (`81920` bytes). |
-| `zxn_encode_palette_bytes` | `int zxn_encode_palette_bytes(const rgba_t *pal, int n, int bits, uint8_t *out, size_t *out_len);` | Encode `n` colours as 8-bit bytes or 9-bit byte pairs. `bits` is 8 or 9. `out_len` may be `NULL`. |
-| `zxn_build_ulanext_extension` | `int zxn_build_ulanext_extension(uint8_t mask, const rgba_t *ink_bank, int ink_n, const rgba_t *paper_bank, int paper_n, int bits, uint8_t *out, size_t *out_len);` | Build a ULANext extension: mask, ink entries, then paper entries. `out_len` may be `NULL`. |
-| `zxn_build_ulaplus_extension` | `int zxn_build_ulaplus_extension(const rgba_t pal64[64], uint8_t out[64]);` | Encode a 64-colour ULAplus palette to 64 bytes. |
+| `pack_zx_screen` | `int pack_zx_screen(const uint8_t *bitmap_grid, const uint8_t *attr_grid, uint8_t *out);` | Pack a ZX Spectrum screen (`6912` bytes). |
+| `pack_shc_screen` | `int pack_shc_screen(const uint8_t *bitmap_grid, const uint8_t *attr_rows, uint8_t *out);` | Pack an SHC screen (`12288` bytes). |
+| `pack_mlt_screen` | `int pack_mlt_screen(const uint8_t *bitmap_grid, const uint8_t *attr_rows, uint8_t *out);` | Pack an MLT screen (`12288` bytes). |
+| `pack_mc_screen` | `int pack_mc_screen(const uint8_t *bitmap_grid, const uint8_t *attr_rows, uint8_t *out);` | Pack an MC screen (`12288` bytes). |
+| `pack_shr_screen` | `int pack_shr_screen(const uint8_t *linear_bitmap, uint8_t *out);` | Pack a 512x192 SHR linear bitmap (`12288` bytes). |
+| `pack_sl2_320` | `int pack_sl2_320(const uint8_t *indices, uint8_t *out);` | Convert 320x256 row-major indices to column-major Layer 2 (`81920` bytes). |
+| `pack_sl2_640` | `int pack_sl2_640(const uint8_t *nibble_grid, uint8_t *out);` | Pack a 640x256 nibble grid to column-pair Layer 2 (`81920` bytes). |
+| `encode_palette` | `int encode_palette(const rgba_t *pal, int n, int bits, uint8_t *out, size_t *out_len);` | Encode `n` colours as 8-bit bytes or 9-bit byte pairs. `bits` is 8 or 9. `out_len` may be `NULL`. |
+| `build_ulanext` | `int build_ulanext(uint8_t mask, const rgba_t *ink_bank, int ink_n, const rgba_t *paper_bank, int paper_n, int bits, uint8_t *out, size_t *out_len);` | Build a ULANext extension: mask, ink entries, then paper entries. `out_len` may be `NULL`. |
+| `build_ulaplus` | `int build_ulaplus(const rgba_t pal64[64], uint8_t out[64]);` | Encode a 64-colour ULAplus palette to 64 bytes. |
 
 ### ZX-specific old `libzxntools` API
 
@@ -465,77 +465,6 @@ loaded library.
 | `nextpal` | `void nextpal(pal_t pal, FILE *out);` | Write up to 256 palette entries as 9-bit Next palette bytes. |
 | `writezxn` | `void writezxn(ixed_t ixed, int width, int height, int depth, int swap, FILE *out);` | Write raw indexed bytes. `swap != 0` swaps order within each byte. |
 | `libzxntoolsver` | `int libzxntoolsver(int print);` | Return the legacy `libzxntools` version number; print it to stderr when `print != 0`. |
-
-### Compatibility wrappers for generic functions
-
-These names are declared in `zxnimage.h` and call the matching `retro_*`
-function:
-
-```c
-rgba_t zxn_quantize_9bit(rgba_t c);
-rgba_t zxn_quantize_8bit(rgba_t c);
-uint8_t zxn_rgb_to_8bit_byte(rgba_t c);
-void zxn_rgb_to_9bit_bytes(rgba_t c, uint8_t *byte0, uint8_t *byte1);
-rgba_t zxn_9bit_bytes_to_rgb(uint8_t byte0, uint8_t byte1);
-rgba_t zxn_8bit_byte_to_rgb(uint8_t value);
-int zxn_luma(rgba_t c);
-const char *zxn_dither_canonical(const char *name);
-int zxn_dither_is_legacy(const char *name);
-int zxn_dither_classify(const char *name);
-int zxn_dither_options_init(zxn_dither_options_t *opt, const char *algorithm);
-void zxn_dither_options_default(zxn_dither_options_t *opt);
-int zxn_bayer_matrix(int n, int *out);
-void zxn_halftone4_ranks(int out[16]);
-int zxn_blue_noise_ranks(int n, double sigma, uint32_t seed, int *out);
-int zxn_threshold_map(const char *algorithm, int w, int h, uint32_t seed,
-                      double strength, double *out);
-int zxn_dither_palette(const rgb_t *img, const rgba_t *pal, int n,
-                       const zxn_dither_options_t *opt,
-                       uint8_t *indices_out, rgb_t *preview_out);
-int zxn_dither_pairs(const rgb_t *img, const rgba_t *ink,
-                     const rgba_t *paper, const zxn_dither_options_t *opt,
-                     uint8_t *mask_out, rgb_t *preview_out);
-int zxn_dither_indexed_8bit(const rgb_t *img, const rgba_t *pal, int n,
-                            const zxn_dither_options_t *opt,
-                            uint8_t *indices_out, rgb_t *preview_out);
-int zxn_dither_nibble_packed(const rgb_t *img, const rgba_t *pal, int n,
-                             const zxn_dither_options_t *opt,
-                             uint8_t *packed_out, uint8_t *nibble_grid_out,
-                             rgb_t *preview_out);
-int zxn_dither_shr_two_color(const rgb_t *img, rgba_t c_paper,
-                             rgba_t c_ink, const zxn_dither_options_t *opt,
-                             uint8_t *linear_bitmap_out, rgb_t *preview_out);
-int zxn_legacy_dither_indexed(const rgb_t *img, const rgba_t *pal, int n,
-                              const char *mode, double error_clamp,
-                              uint8_t *indices_out, rgb_t *preview_out);
-int zxn_legacy_dither_nibble(const rgb_t *img, const rgba_t *pal, int n,
-                             const char *mode, double error_clamp,
-                             uint8_t *packed_out, uint8_t *nibbles_out,
-                             rgb_t *preview_out);
-int zxn_legacy_dither_shr(const rgb_t *img, rgba_t c_paper, rgba_t c_ink,
-                          const char *mode, double error_clamp,
-                          uint8_t *bitmap_out, rgb_t *preview_out);
-int zxn_build_indexed_palette(const rgb_t *img, int size, rgba_t *out, int *out_n);
-int zxn_build_nodither_palette(const rgb_t *img, int size, rgba_t *out, int *out_n);
-int zxn_build_corner_mediancut_palette(const rgb_t *img, int size, rgba_t *out, int *out_n);
-int zxn_build_kmeans_palette(const rgb_t *img, int size, int bits,
-                             zxn_metric_t metric, double weight_power,
-                             unsigned seed, rgba_t *out, int *out_n);
-int zxn_build_cube_palette(const rgb_t *img, int size, int bits,
-                           zxn_metric_t metric, double weight_power,
-                           unsigned seed, rgba_t *out, int *out_n);
-int zxn_pack_nibbles(const uint8_t *nibble_grid, int w, int h, uint8_t *out);
-rgb_t zxn_image_alloc(int w, int h);
-void zxn_image_free(rgb_t *img);
-int zxn_image_load_ppm(const char *path, rgb_t *out);
-int zxn_image_save_ppm(const char *path, const rgb_t *img);
-int zxn_image_crop_aspect(const rgb_t *src, int target_w, int target_h,
-                          rgb_t *out);
-int zxn_image_resize(const rgb_t *src, int w, int h, rgb_t *out);
-```
-
-Each wrapper has the same description and return value as the matching
-`retro_*` function above.
 
 ## Screen converter engine (`conv.h`)
 

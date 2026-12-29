@@ -2,27 +2,31 @@ ifneq ($(IMAGE_MK),1)
 include ../image.mk
 endif
 OBJS=paltoppm.o
+CFLAGS += -I../libzxnimage -I../libretroimage
 
-all: libzxntools paltoppm
+all: libretroimage libzxnimage paltoppm
 
-paltoppm : $(OBJS)
-	$(CC) -o $@ $^ $(LOPTS) -lnetpbm
+paltoppm : $(OBJS) libretroimage libzxnimage
+	$(CC) -o $@ $(OBJS) ../libzxnimage/libzxnimage.a ../libretroimage/libretroimage.a -lm $(NETPBM_LIBS)
 
 paltoppm.o : paltoppm.c paltoppm.h
 
-paltoppm.h : ../libzxntools/zxntools.h
+paltoppm.h : ../libzxnimage/zxntools.h
 	touch $@
 
-.PHONY : clean distclean libzxntools
+libretroimage:
+	$(MAKE) -C ../libretroimage libretroimage.a
+
+libzxnimage: libretroimage
+	$(MAKE) -C ../libzxnimage libzxnimage.a
+
+.PHONY : all clean distclean libretroimage libzxnimage
 
 clean :
 	$(RM) $(OBJS)  *~
 
 distclean : clean
 	$(RM) paltoppm
-
-libzxntools :
-	$(MAKE) -C ../libzxntools
 
 install: all
 	$(CP) paltoppm $(PREFIX)/bin/

@@ -22,5 +22,5 @@ rgba_t bucket_centroid_9bit(const mitem_t *items, int s, int e)
     c.p[G] = (uint8_t)rint(a[1] / w_sum);
     c.p[B] = (uint8_t)rint(a[2] / w_sum);
     c.p[A] = 255;
-    return retro_quantize_9bit(c);
+    return quantize_9bit(c);
 }

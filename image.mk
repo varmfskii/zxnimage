@@ -1,5 +1,6 @@
 ifneq ($(TOOLS_MK),1)
 TOOLS_MK=1
+include $(dir $(lastword $(MAKEFILE_LIST)))netpbm.mk
 ifeq ($(OS),Windows_NT)
 RM=del
 CP=copy
@@ -9,7 +10,6 @@ CP=cp
 endif
 CC=gcc
 CFLAGS += -Wall
-LOPTS = -L$${PWD}/libzxntools -lzxntools
 ifeq ($(DEBUG),1)
 CFLAGS += -DDEBUG -g
 else
@@ -21,7 +21,5 @@ IMAGE_MK=1
 ifeq ($(OS),Windows_NT)
 CFLAGS += -I$(CURDIR)/include -L$(CURDIR)/lib
 endif
-ifeq ($(PAMPREFIX),1)
-CFLAGS += -DPAMPREFIX
-endif
-export IMAGE_MK CFLAGS LOPTS
+CFLAGS += $(NETPBM_CFLAGS)
+export IMAGE_MK CFLAGS NETPBM_CFLAGS NETPBM_LIBS

@@ -8,18 +8,18 @@ int prepare_attr_palette(const rgb_t *img, const conv_cfg_t *cfg,
                                 const char *mode_name) {
     memset(sel, 0, sizeof(*sel));
     memset(ctx, 0, sizeof(*ctx));
-    if (zxn_attr_ctx_init(ctx) != 0)
+    if (attr_ctx_init(ctx) != 0)
         return -1;
-    const char *canon = zxn_dither_canonical(cfg->dither_name);
+    const char *canon = dither_canonical(cfg->dither_name);
     if (cfg->ulanext) {
         int ink_arg = cfg->ink_colors > 0 ? (int)cfg->ink_colors : -1;
         int pap_arg = cfg->ink_colors > 0 ? -1 :
                       (cfg->pap_colors > 0 ? (int)cfg->pap_colors : -1);
         uint8_t mask = 0;
-        if (zxn_resolve_ulanext_mask(ink_arg, pap_arg, &mask) != 0)
+        if (resolve_ulanext_mask(ink_arg, pap_arg, &mask) != 0)
             return -1;
         int n_ink = 0, n_paper = 0;
-        if (zxn_ulanext_tier(mask, &n_ink, &n_paper) != 0)
+        if (ulanext_tier(mask, &n_ink, &n_paper) != 0)
             return -1;
         sel->ink_n = n_ink;
         sel->paper_n = n_paper;
@@ -27,13 +27,13 @@ int prepare_attr_palette(const rgb_t *img, const conv_cfg_t *cfg,
             if (mask == 0xFF) {
                 int nb = ext->n < 256 ? ext->n : 256;
                 for (int i = 0; i < 256; i++)
-                    sel->ink[i] = zxn_quantize_9bit(ext->pal[i % nb]);
-                sel->paper[0] = zxn_quantize_8bit(ext->n > 256 ?
+                    sel->ink[i] = quantize_9bit(ext->pal[i % nb]);
+                sel->paper[0] = quantize_8bit(ext->n > 256 ?
                                                   ext->pal[256] : ext->pal[0]);
             } else {
                 int ib = ext->n < n_ink ? ext->n : n_ink;
                 for (int i = 0; i < n_ink; i++)
-                    sel->ink[i] = zxn_quantize_9bit(ext->pal[i % ib]);
+                    sel->ink[i] = quantize_9bit(ext->pal[i % ib]);
                 int off = ext->n > n_ink ? n_ink : 0;
                 int pb = ext->n - off;
                 if (pb > n_paper)
@@ -43,7 +43,7 @@ int prepare_attr_palette(const rgb_t *img, const conv_cfg_t *cfg,
                     pb = ext->n < n_paper ? ext->n : n_paper;
                 }
                 for (int j = 0; j < n_paper; j++)
-                    sel->paper[j] = zxn_quantize_9bit(ext->pal[off + (j % pb)]);
+                    sel->paper[j] = quantize_9bit(ext->pal[off + (j % pb)]);
             }
         } else {
             zxn_palette_options_t popt;
@@ -91,7 +91,7 @@ int prepare_attr_palette(const rgb_t *img, const conv_cfg_t *cfg,
                 sel->pal[pn++] = sel->paper[i];
         }
         sel->n = pn;
-        if (zxn_build_ulanext_extension(mask, sel->ink, sel->ink_n,
+        if (build_ulanext(mask, sel->ink, sel->ink_n,
                                         sel->paper, sel->paper_n,
                                         cfg->x9bit ? 9 : 8, sel->ext,
                                         &sel->ext_len) != 0)
@@ -106,7 +106,7 @@ int prepare_attr_palette(const rgb_t *img, const conv_cfg_t *cfg,
         int base = 64;
         if (ext->n > 0) {
             for (int i = 0; i < 64; i++)
-                sel->pal[i] = zxn_quantize_8bit(ext->pal[i % ext->n]);
+                sel->pal[i] = quantize_8bit(ext->pal[i % ext->n]);
         } else {
             zxn_palette_options_t popt;
             zxn_palette_options_default(&popt);
@@ -126,7 +126,7 @@ int prepare_attr_palette(const rgb_t *img, const conv_cfg_t *cfg,
             if (rn < 1)
                 rn = 1;
             for (int i = 0; i < base; i++)
-                sel->pal[i] = zxn_quantize_8bit(res.palette.dat[i % rn]);
+                sel->pal[i] = quantize_8bit(res.palette.dat[i % rn]);
             zxn_palette_result_free(&res);
         }
         sel->n = base;
@@ -135,16 +135,16 @@ int prepare_attr_palette(const rgb_t *img, const conv_cfg_t *cfg,
             return -1;
         ctx->ulaplus = 1;
         memcpy(ctx->ulaplus_palette_64.dat, sel->pal, sizeof(rgba_t) * 64);
-        if (zxn_build_ulaplus_extension(sel->pal, sel->ext) != 0)
+        if (build_ulaplus(sel->pal, sel->ext) != 0)
             return -1;
         sel->ext_len = 64;
     } else {
         if (ext->n > 0) {
             for (int i = 0; i < 16; i++)
-                sel->pal[i] = i < ext->n ? zxn_quantize_9bit(ext->pal[i])
+                sel->pal[i] = i < ext->n ? quantize_9bit(ext->pal[i])
                                          : (rgba_t){.p = {0, 0, 0, 255}};
         } else {
-            zxn_classic_16_palette(sel->pal, (rgba_t){.p = {0, 0, 0, 255}});
+            classic_16_palette(sel->pal, (rgba_t){.p = {0, 0, 0, 255}});
         }
         sel->n = 16;
         memcpy(ctx->palette_16.dat, sel->pal, sizeof(rgba_t) * 16);

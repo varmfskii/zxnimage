@@ -6,9 +6,7 @@ int decode_indexed_payload(const uint8_t *payload, size_t payload_len,
                                   int w, int h, int nibble,
                                   const rgba_t *pal, int pal_n,
                                   rgb_t *img_out) {
-    img_out->x = w;
-    img_out->y = h;
-    img_out->dat[0] = malloc((size_t)w * (size_t)h * sizeof(rgba_t));
+    *img_out = image_alloc(w, h);
     if (!img_out->dat)
         return -1;
     if (nibble) {

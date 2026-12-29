@@ -30,15 +30,15 @@ int encode_indexed(const rgb_t *img, const conv_cfg_t *cfg,
             return -1;
         }
         if (use_new)
-            rc = zxn_dither_nibble_packed(img, pal, psize, dopt, packed, nib, pv);
+            rc = dither_nibble_packed(img, pal, psize, dopt, packed, nib, pv);
         else
-            rc = zxn_legacy_dither_nibble(img, pal, psize, canon,
+            rc = legacy_dither_nibble(img, pal, psize, canon,
                                           (double)cfg->err_clamp, packed, nib, pv);
         if (rc == 0) {
             if (cfg->fmt == FMT_SL2 && cfg->sl2_res == 2) {
                 payload_len = 81920;
                 payload = malloc(payload_len);
-                if (!payload || zxn_pack_sl2_640x256_linear(nib, payload) != 0)
+                if (!payload || pack_sl2_640(nib, payload) != 0)
                     rc = -1;
             } else {
                 payload_len = (size_t)(w / 2) * (size_t)h;
@@ -56,15 +56,15 @@ int encode_indexed(const rgb_t *img, const conv_cfg_t *cfg,
         if (!indices)
             return -1;
         if (use_new)
-            rc = zxn_dither_indexed_8bit(img, pal, psize, dopt, indices, pv);
+            rc = dither_indexed_8bit(img, pal, psize, dopt, indices, pv);
         else
-            rc = zxn_legacy_dither_indexed(img, pal, psize, canon,
+            rc = legacy_dither_indexed(img, pal, psize, canon,
                                            (double)cfg->err_clamp, indices, pv);
         if (rc == 0) {
             if (cfg->fmt == FMT_SL2 && cfg->sl2_res == 1) {
                 payload_len = 81920;
                 payload = malloc(payload_len);
-                if (!payload || zxn_pack_sl2_320x256_linear(indices, payload) != 0)
+                if (!payload || pack_sl2_320(indices, payload) != 0)
                     rc = -1;
             } else {
                 payload_len = (size_t)w * (size_t)h;
@@ -106,7 +106,7 @@ int encode_indexed(const rgb_t *img, const conv_cfg_t *cfg,
     uint8_t pal_bytes[ZXN_MAX_PALETTE_COLORS * 2];
     size_t pal_bytes_len = 0;
     if (add_prefix || add_suffix) {
-        if (zxn_encode_palette_bytes(pal, enc_n, bits, pal_bytes,
+        if (encode_palette(pal, enc_n, bits, pal_bytes,
                                      &pal_bytes_len) != 0) {
             free(payload);
             return -1;

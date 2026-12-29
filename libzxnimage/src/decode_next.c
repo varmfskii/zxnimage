@@ -98,9 +98,7 @@ int decode_next(const uint8_t *data, size_t len, const conv_cfg_t *cfg,
 
     if (cfg->fmt == FMT_SL2 && sl2_mode == 1) {
         /* 320x256 column-major payload: byte x*256 + y */
-        img_out->x = 320;
-        img_out->y = 256;
-        img_out->dat[0] = malloc((size_t)320 * 256 * sizeof(rgba_t));
+        *img_out = image_alloc(320, 256);
         if (!img_out->dat)
             return -1;
         for (int x = 0; x < 320; x++) {
@@ -113,9 +111,7 @@ int decode_next(const uint8_t *data, size_t len, const conv_cfg_t *cfg,
         }
     } else if (cfg->fmt == FMT_SL2 && sl2_mode == 2) {
         /* 640x256 column-pair nibbles: byte (x/2)*256 + y */
-        img_out->x = 640;
-        img_out->y = 256;
-        img_out->dat[0] = malloc((size_t)640 * 256 * sizeof(rgba_t));
+        *img_out = image_alloc(640, 256);
         if (!img_out->dat)
             return -1;
         for (int xb = 0; xb < 320; xb++) {

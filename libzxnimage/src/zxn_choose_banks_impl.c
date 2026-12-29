@@ -11,9 +11,9 @@ int zxn_choose_banks_impl(const rgb_t *img, const zxn_palette_options_t *opt,
     if (img->x != 256 || img->y != 192)
         return -1;
     uint8_t mask = (uint8_t)opt->ulanext_mask;
-    zxn_ulanext_tier(mask, &n_ink, &n_pap);
+    ulanext_tier(mask, &n_ink, &n_pap);
     int mode_8x1 = zxn_mode_8x1(opt->mode);
-    const char *d = zxn_dither_canonical(opt->dither);
+    const char *d = dither_canonical(opt->dither);
     int dither = strcmp(d, "none") != 0;
     rgba_t ink[ZXN_MAX_ULA_ENTRIES], pap[128];
     memset(ink, 0, sizeof(ink));
@@ -28,15 +28,15 @@ int zxn_choose_banks_impl(const rgb_t *img, const zxn_palette_options_t *opt,
         zxn_pair_t *pairs = malloc((size_t)ncell * sizeof(*pairs));
         if (!pairs) return -1;
         if (build_helper_9bit(img, &helper) != 0) { free(pairs); return -1; }
-        if (zxn_find_unconstrained_best_pairs(&helper, mode_8x1, pairs) != 0) {
-            zxn_image_free(&helper); free(pairs); return -1;
+        if (find_best_pairs(&helper, mode_8x1, pairs) != 0) {
+            image_free(&helper); free(pairs); return -1;
         }
         legacy_banks(&helper, pairs, ncell, mask, ink, &n_ink, pap, &n_pap);
-        zxn_image_free(&helper);
+        image_free(&helper);
         free(pairs);
         if (opt->bits == 8) {
-            for (int i = 0; i < n_ink; i++) ink[i] = zxn_quantize_8bit(ink[i]);
-            for (int i = 0; i < n_pap; i++) pap[i] = zxn_quantize_8bit(pap[i]);
+            for (int i = 0; i < n_ink; i++) ink[i] = quantize_8bit(ink[i]);
+            for (int i = 0; i < n_pap; i++) pap[i] = quantize_8bit(pap[i]);
         }
     } else if (strcmp(method, "pair") == 0) {
         rc = select_ulanext_banks_pairs(img, mode_8x1, mask, opt->bits, opt->metric, dither,

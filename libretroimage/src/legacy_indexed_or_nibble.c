@@ -13,7 +13,7 @@ int legacy_indexed_or_nibble(const rgb_t *img, const rgba_t *pal, int n,
     if (!img || !img->dat || !pal || n <= 0 || n > 256 || !indices_out ||
         img->x <= 0 || img->y <= 0 || !isfinite(error_clamp) || error_clamp < 0.0)
         return -1;
-    canon = retro_dither_canonical(mode);
+    canon = dither_canonical(mode);
     if (!canon)
         return -1;
     if (strcmp(canon, "none") != 0 && strcmp(canon, "bayer") != 0 &&
@@ -29,7 +29,7 @@ int legacy_indexed_or_nibble(const rgb_t *img, const rgba_t *pal, int n,
     }
     rgba_t *preview = NULL;
     if (preview_out) {
-        *preview_out = retro_image_alloc(w, h);
+        *preview_out = image_alloc(w, h);
         if (!preview_out->dat) return -1;
         preview = preview_out->dat[0];
     }
@@ -56,13 +56,13 @@ int legacy_indexed_or_nibble(const rgb_t *img, const rgba_t *pal, int n,
     const tap_t *taps;
     int ntaps;
     if (get_legacy_kernel(canon, &taps, &ntaps) != 0) {
-        if (preview_out) retro_image_free(preview_out);
+        if (preview_out) image_free(preview_out);
         return -1;
     }
     size_t total = (size_t)w * (size_t)h;
     double *buf = malloc(total * 3 * sizeof(*buf));
     if (!buf) {
-        if (preview_out) retro_image_free(preview_out);
+        if (preview_out) image_free(preview_out);
         return -1;
     }
     for (size_t i = 0; i < total; i++) {

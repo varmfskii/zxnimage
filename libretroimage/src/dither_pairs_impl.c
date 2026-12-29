@@ -32,7 +32,7 @@ int dither_pairs_impl(const rgb_t *img, const rgba_t *ink_rgb,
         rgb_to_mix(paper_rgb[i], opt->linear, cp_space + i * 3);
     }
     if (preview_out) {
-        *preview_out = retro_image_alloc(w, h);
+        *preview_out = image_alloc(w, h);
         if (!preview_out->dat) goto fail;
         preview = preview_out->dat[0];
     }
@@ -42,7 +42,7 @@ int dither_pairs_impl(const rgb_t *img, const rgba_t *ink_rgb,
         if (family == 1) {
             thr = malloc(total * sizeof(*thr));
             if (!thr) goto fail;
-            if (retro_threshold_map(opt->algorithm, w, h, opt->seed, opt->strength, thr) != 0) {
+            if (threshold_map(opt->algorithm, w, h, opt->seed, opt->strength, thr) != 0) {
                 free(thr); goto fail;
             }
         }
@@ -97,6 +97,6 @@ fail:
     free(cp_space);
     free(tok);
     if (preview_out)
-        retro_image_free(preview_out);
+        image_free(preview_out);
     return -1;
 }

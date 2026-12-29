@@ -1,7 +1,10 @@
 CC ?= gcc
 PYTHON ?= python3
-CFLAGS ?= -O2 -Wall -Wextra -std=c99
-CPPFLAGS += -I. -I../include
+PREFIX ?= /usr/local
+CFLAGS ?= -O2 -Wall -Wextra
+override CFLAGS += -std=c99
+include ../netpbm.mk
+CPPFLAGS += $(NETPBM_CFLAGS) -I. -I../include
 LDLIBS = -lm
 
 SRC := $(sort $(wildcard src/*.c))
@@ -24,14 +27,19 @@ libretroimage.a: $(OBJ)
 libretroimage.so: $(PIC_OBJ)
 	$(CC) -shared -o $@ $^ $(LDLIBS)
 
-test: libretroimage.a tests/test_retroimage.c
+test: libretroimage.a tests/test_libretroimage.c
 	@mkdir -p build
-	$(CC) $(CPPFLAGS) $(CFLAGS) -o build/test_retroimage tests/test_retroimage.c libretroimage.a $(LDLIBS)
-	./build/test_retroimage
+	$(CC) $(CPPFLAGS) $(CFLAGS) -o build/test_libretroimage tests/test_libretroimage.c libretroimage.a $(LDLIBS)
+	./build/test_libretroimage
+
+install: all
+	mkdir -p $(PREFIX)/include $(PREFIX)/lib
+	cp retroimage.h $(PREFIX)/include/
+	cp libretroimage.a libretroimage.so $(PREFIX)/lib/
 
 clean:
 	rm -rf build libretroimage.a libretroimage.so
 
 distclean: clean
 
-.PHONY: all test clean distclean
+.PHONY: all test install clean distclean

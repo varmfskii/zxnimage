@@ -15,7 +15,7 @@ int choose_indexed_palette(const rgb_t *img, const conv_cfg_t *cfg,
     popt.size = size;
     popt.mode = "scr";
     popt.bits = cfg->x9bit ? 9 : 8;
-    popt.dither = zxn_dither_canonical(cfg->dither_name);
+    popt.dither = dither_canonical(cfg->dither_name);
     popt.method = cfg->pal_method;
     popt.metric = cfg->pal_metric;
     popt.weight_power = cfg->pal_weight_power;

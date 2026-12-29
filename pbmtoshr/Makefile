@@ -2,28 +2,32 @@ ifneq ($(IMAGE_MK),1)
 include ../image.mk
 endif
 OBJS=pbmtoshr.o bmtoshr.o
+CFLAGS += -I../libzxnimage -I../libretroimage
 
-all: libzxntools pbmtoshr
+all: libretroimage libzxnimage pbmtoshr
 
-pbmtoshr : $(OBJS)
-	$(CC) -o $@ $^ $(LOPTS) -lnetpbm
+pbmtoshr : $(OBJS) libretroimage libzxnimage
+	$(CC) -o $@ $(OBJS) ../libzxnimage/libzxnimage.a ../libretroimage/libretroimage.a -lm $(NETPBM_LIBS)
 
 pbmtoshr.o : pbmtoshr.c pbmtoshr.h
 bmtoshr.o : bmtoshr.c pbmtoshr.h
 
-pbmtoshr.h : ../libzxntools/zxntools.h
+pbmtoshr.h : ../libzxnimage/zxntools.h
 	touch $@
 
-.PHONY : clean distclean libzxntools
+libretroimage:
+	$(MAKE) -C ../libretroimage libretroimage.a
+
+libzxnimage: libretroimage
+	$(MAKE) -C ../libzxnimage libzxnimage.a
+
+.PHONY : all clean distclean libretroimage libzxnimage
 
 clean :
 	$(RM) $(OBJS)  *~
 
 distclean : clean
 	$(RM) pbmtoshr
-
-libzxntools :
-	$(MAKE) -C ../libzxntools
 
 install: all
 	$(CP) pbmtoshr $(PREFIX)/bin

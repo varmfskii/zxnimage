@@ -15,7 +15,7 @@ void print_usage(FILE *fp, const conv_cmd_t *cmd) {
 }
 
 void print_version(const conv_cmd_t *cmd) {
-    const retro_version_t *rv = retro_version_info();
+    const retro_version_t *rv = version_info();
     const retro_version_t *zv = zxn_version_info();
     fprintf(stdout, "%s 3.0.0 (20261228)\n", cmd->name);
     fprintf(stdout, "%s %s (%s)\n", rv->name, rv->string, rv->date);
@@ -30,7 +30,7 @@ int reject_option(const conv_cmd_t *cmd, const char *opt) {
 }
 
 int set_dither(conv_cfg_t *cfg, const char *arg) {
-    const char *canon = zxn_dither_canonical(arg);
+    const char *canon = dither_canonical(arg);
     if (!canon) {
         fprintf(stderr, "Unknown dither mode '%s'\n", arg ? arg : "");
         return -1;

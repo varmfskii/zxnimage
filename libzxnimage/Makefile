@@ -1,7 +1,10 @@
 CC ?= gcc
 PYTHON ?= python3
-CFLAGS ?= -O2 -Wall -Wextra -std=c99
-CPPFLAGS += -I. -I../libretroimage -Isrc -I../include
+PREFIX ?= /usr/local
+CFLAGS ?= -O2 -Wall -Wextra
+override CFLAGS += -std=c99
+include ../netpbm.mk
+CPPFLAGS += $(NETPBM_CFLAGS) -I. -I../include -I../libretroimage -Isrc
 LDLIBS = -lm
 
 SRC := $(sort $(wildcard src/*.c))
@@ -26,12 +29,12 @@ libzxnimage.a: $(OBJ)
 
 libzxnimage.so: $(PIC_OBJ) | libretroimage
 	$(CC) -shared -o $@ $(PIC_OBJ) -L../libretroimage -lretroimage \
-		-Wl,-rpath,'$$ORIGIN/../libretroimage' $(LDLIBS)
+		-Wl,-rpath,'$$ORIGIN:$$ORIGIN/../libretroimage' $(LDLIBS)
 
-test: libretroimage libzxnimage.a tests/test_zxnimage.c tests/test_palette_io.c tests/test_legacy_api.c
+test: libretroimage libzxnimage.a tests/test_libzxnimage.c tests/test_palette_io.c tests/test_legacy_api.c
 	@mkdir -p build
-	$(CC) $(CPPFLAGS) $(CFLAGS) -o build/test_zxnimage tests/test_zxnimage.c libzxnimage.a ../libretroimage/libretroimage.a $(LDLIBS)
-	./build/test_zxnimage
+	$(CC) $(CPPFLAGS) $(CFLAGS) -o build/test_libzxnimage tests/test_libzxnimage.c libzxnimage.a ../libretroimage/libretroimage.a $(LDLIBS)
+	./build/test_libzxnimage
 	$(CC) $(CPPFLAGS) $(CFLAGS) -o build/test_palette_io tests/test_palette_io.c libzxnimage.a ../libretroimage/libretroimage.a $(LDLIBS)
 	./build/test_palette_io
 	$(CC) $(CPPFLAGS) $(CFLAGS) -o build/test_legacy_api tests/test_legacy_api.c libzxnimage.a ../libretroimage/libretroimage.a $(LDLIBS)
@@ -40,9 +43,15 @@ test: libretroimage libzxnimage.a tests/test_zxnimage.c tests/test_palette_io.c 
 parity: libretroimage libzxnimage.a
 	$(PYTHON) tests/compare_python.py
 
+install: all
+	$(MAKE) -C ../libretroimage install
+	mkdir -p $(PREFIX)/include $(PREFIX)/lib
+	cp zxnimage.h zxntools.h conv.h $(PREFIX)/include/
+	cp libzxnimage.a libzxnimage.so $(PREFIX)/lib/
+
 clean:
 	rm -rf build libzxnimage.a libzxnimage.so
 
 distclean: clean
 
-.PHONY: all test parity clean distclean libretroimage
+.PHONY: all test parity install clean distclean libretroimage

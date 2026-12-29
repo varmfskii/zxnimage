@@ -2,28 +2,32 @@ ifneq ($(IMAGE_MK),1)
 include ../image.mk
 endif
 OBJS=shrtopbm.o shrtobm.o
+CFLAGS += -I../libzxnimage -I../libretroimage
 
-all: libzxntools shrtopbm
+all: libretroimage libzxnimage shrtopbm
 
-shrtopbm : $(OBJS)
-	$(CC) -o $@ $^ $(LOPTS) -lnetpbm
+shrtopbm : $(OBJS) libretroimage libzxnimage
+	$(CC) -o $@ $(OBJS) ../libzxnimage/libzxnimage.a ../libretroimage/libretroimage.a -lm $(NETPBM_LIBS)
 
 shrtopbm.o : shrtopbm.c shrtopbm.h
 shrtobm.o : shrtobm.c shrtopbm.h
 
-shrtopbm.h : ../libzxntools/zxntools.h
+shrtopbm.h : ../libzxnimage/zxntools.h
 	touch $@
 
-.PHONY : clean distclean libzxntools
+libretroimage:
+	$(MAKE) -C ../libretroimage libretroimage.a
+
+libzxnimage: libretroimage
+	$(MAKE) -C ../libzxnimage libzxnimage.a
+
+.PHONY : all clean distclean libretroimage libzxnimage
 
 clean :
 	$(RM) $(OBJS)  *~
 
 distclean : clean
 	$(RM) shrtopbm
-
-libzxntools :
-	$(MAKE) -C ../libzxntools
 
 install: all
 	$(CP) shrtopbm $(PREFIX)/bin/

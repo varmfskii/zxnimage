@@ -7,13 +7,11 @@ int decode_shr(const uint8_t *data, size_t len, const conv_cfg_t *cfg,
     (void)cfg;
     if (len < 12288)
         return -1;
-    img_out->x = 512;
-    img_out->y = 192;
-    img_out->dat[0] = malloc((size_t)512 * 192 * sizeof(rgba_t));
+    *img_out = image_alloc(512, 192);
     if (!img_out->dat)
         return -1;
     rgba_t pal16[16];
-    zxn_classic_16_palette(pal16, (rgba_t){.p = {0, 0, 0, 255}});
+    classic_16_palette(pal16, (rgba_t){.p = {0, 0, 0, 255}});
     rgba_t ink = pal16[0], paper = pal16[7];
     if (len > 12288) {
         uint8_t attr = data[12288];

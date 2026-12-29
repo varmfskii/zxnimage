@@ -5,9 +5,9 @@
 int setup_dither(const conv_cfg_t *cfg, const char *canon,
                         zxn_dither_options_t *dopt) {
     int use_new = cfg->dither_engine == 2 ||
-                  (cfg->dither_engine == 0 && !zxn_dither_is_legacy(canon));
+                  (cfg->dither_engine == 0 && !dither_is_legacy(canon));
     if (use_new) {
-        if (zxn_dither_options_init(dopt, canon) != 0)
+        if (dither_options_init(dopt, canon) != 0)
             return -1;
         dopt->linear = cfg->dither_gamma ? 0 : 1;
         dopt->strength = cfg->dither_strength;

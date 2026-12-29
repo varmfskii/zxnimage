@@ -16,7 +16,7 @@ uint8_t zxn_q2(uint8_t v)
     return (uint8_t)(q > 3u ? 3u : q);
 }
 
-rgba_t retro_quantize_9bit(rgba_t c)
+rgba_t quantize_9bit(rgba_t c)
 {
     rgba_t out;
     out.p[R] = (uint8_t)PAL3TO8(PAL8TO3(c.p[R]));
@@ -26,7 +26,7 @@ rgba_t retro_quantize_9bit(rgba_t c)
     return out;
 }
 
-rgba_t retro_quantize_8bit(rgba_t c)
+rgba_t quantize_8bit(rgba_t c)
 {
     rgba_t out;
     uint8_t b2 = zxn_q2(c.p[B]);
@@ -38,13 +38,13 @@ rgba_t retro_quantize_8bit(rgba_t c)
     return out;
 }
 
-uint8_t retro_rgb_to_8bit_byte(rgba_t c)
+uint8_t rgb_to_8bit_byte(rgba_t c)
 {
     return (uint8_t)((PAL8TO3(c.p[R]) << 5) | (PAL8TO3(c.p[G]) << 2) |
                      zxn_q2(c.p[B]));
 }
 
-void retro_rgb_to_9bit_bytes(rgba_t c, uint8_t *byte0, uint8_t *byte1)
+void rgb_to_9bit_bytes(rgba_t c, uint8_t *byte0, uint8_t *byte1)
 {
     uint8_t r3 = (uint8_t)PAL8TO3(c.p[R]);
     uint8_t g3 = (uint8_t)PAL8TO3(c.p[G]);
@@ -55,7 +55,7 @@ void retro_rgb_to_9bit_bytes(rgba_t c, uint8_t *byte0, uint8_t *byte1)
         *byte1 = (uint8_t)(b3 & 1u);
 }
 
-int retro_luma(rgba_t c)
+int luma(rgba_t c)
 {
     return c.p[R] * 299 + c.p[G] * 587 + c.p[B] * 114;
 }
@@ -68,15 +68,15 @@ int in_list(const char *const *list, const char *key)
     return 0;
 }
 
-int retro_dither_is_legacy(const char *name)
+int dither_is_legacy(const char *name)
 {
-    const char *c = retro_dither_canonical(name);
+    const char *c = dither_canonical(name);
     return c ? in_list(LEGACY, c) : 0;
 }
 
-int retro_dither_classify(const char *name)
+int dither_classify(const char *name)
 {
-    const char *c = retro_dither_canonical(name);
+    const char *c = dither_canonical(name);
     if (!c) return -1;
     if (strcmp(c, "none") == 0)
         return 0;

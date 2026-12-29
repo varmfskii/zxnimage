@@ -1,14 +1,16 @@
 include image.mk
-TARGETS=libzxntools fonttotiles getpalette imagetoasm paltoasm paltoppm	\
+BINARIES=fonttotiles getpalette imagetoasm paltoasm paltoppm	\
 	pbmtoshr ppmtoscr ppmtoshc ppmtomlt ppmtomc ppmtoshr ppmtosl2	\
 	ppmtoslr ppmtorad pptonxi scrtoppm shctoppm shrtopbm	\
 	sl2toppm slrtoppm shrtoppm mltoppm mctoppm radtoppm nxitoppm
+LIBS=libretroimage libzxnimage
+TARGETS=$(LIBS) $(BINARIES)
 TASKS=all clean distclean
 PREFIX=$(CURDIR)
 
 default: all
 
-.PHONY: $(TASKS) install
+.PHONY: $(TASKS) install test
 
 define doit
 $(1): $(1)-$(2)
@@ -18,16 +20,26 @@ endef
 
 x := $(foreach task, $(TASKS), $(eval y = $(foreach tgt, $(TARGETS), $(eval $(call doit,$(task),$(tgt))))))
 
+# Parallel builds: build the libraries once before any command that uses them,
+# and build libzxnimage only after libretroimage. This stops parallel commands
+# from writing the same library archive at the same time.
+all-libzxnimage: all-libretroimage
+$(BINARIES:%=all-%): | all-libretroimage all-libzxnimage
+
 ifeq ($(OS),Windows_NT)
 else
 install : all
 	mkdir -p $(PREFIX)/bin
-	for file in $(TARGETS); do cp $$file/$$file $(PREFIX)/bin; done
-	$(MAKE) -C libzxntools install
-	mkdir -p $(PREFIX)/man/man1 $(PREFIX)/man/man3
+	for file in $(BINARIES); do cp $$file/$$file $(PREFIX)/bin; done
+	$(MAKE) -C libretroimage install PREFIX="$(PREFIX)"
+	$(MAKE) -C libzxnimage install PREFIX="$(PREFIX)"
+	mkdir -p $(PREFIX)/man/man1
 	cp mansrc/*.1 $(PREFIX)/man/man1
-	cp mansrc/*.3 $(PREFIX)/man/man3
 endif
+
+test:
+	$(MAKE) -C libretroimage test
+	$(MAKE) -C libzxnimage test
 
 #include image.mk
 #TARGETS=fonttotiles getpalette imagetoasm paltoasm paltoppm pbmtoshr	\

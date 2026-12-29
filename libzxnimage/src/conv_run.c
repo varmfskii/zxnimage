@@ -11,7 +11,7 @@ int write_palette(const char *path, const rgba_t *pal, int pal_n,
         return 0;
     uint8_t buf[ZXN_MAX_PALETTE_COLORS * 2];
     size_t len = 0;
-    if (zxn_encode_palette_bytes(pal, pal_n, bits, buf, &len) != 0)
+    if (encode_palette(pal, pal_n, bits, buf, &len) != 0)
         return -1;
     return write_all(path, buf, len);
 }
@@ -40,7 +40,7 @@ int conv_run(conv_cfg_t *cfg_in) {
             return 1;
         }
         rc = write_ppm(cfg.img_out_path, &img);
-        zxn_image_free(&img);
+        image_free(&img);
         if (rc == 0 && cfg.pal_out_path)
             rc = write_palette(cfg.pal_out_path, pal, pal_n,
                                cfg.x9bit ? 9 : 8);
@@ -52,7 +52,7 @@ int conv_run(conv_cfg_t *cfg_in) {
     }
 
     rgb_t img;
-    if (zxn_image_load_ppm(cfg.img_in_path, &img) != 0) {
+    if (image_load_ppm(cfg.img_in_path, &img) != 0) {
         fprintf(stderr, "%s: failed to load PPM: %s\n", g_prog, cfg.img_in_path);
         return 1;
     }
@@ -61,7 +61,7 @@ int conv_run(conv_cfg_t *cfg_in) {
     rgba_t pal[ZXN_MAX_PALETTE_COLORS];
     int pal_n = 0;
     int rc = conv_encode(&img, &cfg, &out, &out_len, pal, &pal_n);
-    zxn_image_free(&img);
+    image_free(&img);
     if (rc != 0) {
         fprintf(stderr, "%s: encode failed\n", g_prog);
         return 1;

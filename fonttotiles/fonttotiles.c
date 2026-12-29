@@ -123,5 +123,4 @@ void help(char *name) {
 
 void version(void) {
   fprintf(stderr, "fonttotiles version %s %s\n", VERSION, DATE);
-  //libzxntoolsver(1);
 }

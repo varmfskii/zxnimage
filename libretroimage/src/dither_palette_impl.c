@@ -39,7 +39,7 @@ int dither_palette_impl(const rgb_t *img, const rgba_t *pal, int n,
         }
     }
     if (preview_out) {
-        *preview_out = retro_image_alloc(w, h);
+        *preview_out = image_alloc(w, h);
         if (!preview_out->dat) return -1;
         preview = preview_out->dat[0];
     }
@@ -62,7 +62,7 @@ int dither_palette_impl(const rgb_t *img, const rgba_t *pal, int n,
     } else if (family == 1) {
         thr = malloc(total * sizeof(*thr));
         if (!thr) goto fail;
-        if (retro_threshold_map(opt->algorithm, w, h, opt->seed, opt->strength, thr) != 0)
+        if (threshold_map(opt->algorithm, w, h, opt->seed, opt->strength, thr) != 0)
             goto fail;
         int k = opt->pair_candidates < u ? opt->pair_candidates : u;
         int nn[256];
@@ -149,6 +149,6 @@ fail:
     free(thr);
     free(tokens);
     if (preview_out)
-        retro_image_free(preview_out);
+        image_free(preview_out);
     return -1;
 }

@@ -15,13 +15,12 @@ pkgver() {
 
 build() {
     cd "$srcdir/$pkgname"
-    make PAMPREFIX=1 -C libzxntools
-    make PAMPREFIX=1
+    make
 }
 
 package() {
     cd "$srcdir/$pkgname"
-    make PAMPREFIX=1 PREFIX="$pkgdir/usr/local" install
+    make PREFIX="$pkgdir/usr/local" install
 }
 
 

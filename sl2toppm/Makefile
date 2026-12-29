@@ -10,7 +10,7 @@ sl2toppm: $(OBJS) libretroimage libzxnimage
 	$(CC) -o $@ $(OBJS) ../libzxnimage/libzxnimage.a ../libretroimage/libretroimage.a -lm
 
 sl2toppm.o: sl2toppm.c ../libzxnimage/conv.h
-	$(CC) $(CFLAGS) -I../libzxnimage -c -o $@ $<
+	$(CC) $(CFLAGS) -I../libzxnimage -I../libretroimage -c -o $@ $<
 
 libretroimage:
 	$(MAKE) -C ../libretroimage libretroimage.a

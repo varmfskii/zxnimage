@@ -10,7 +10,7 @@ ppmtoscr: $(OBJS) libretroimage libzxnimage
 	$(CC) -o $@ $(OBJS) ../libzxnimage/libzxnimage.a ../libretroimage/libretroimage.a -lm
 
 ppmtoscr.o: ppmtoscr.c ../libzxnimage/conv.h
-	$(CC) $(CFLAGS) -I../libzxnimage -c -o $@ $<
+	$(CC) $(CFLAGS) -I../libzxnimage -I../libretroimage -c -o $@ $<
 
 libretroimage:
 	$(MAKE) -C ../libretroimage libretroimage.a

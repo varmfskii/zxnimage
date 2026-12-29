@@ -2,7 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void retro_image_free(rgb_t *img)
+void image_free(rgb_t *img)
 {
     if (!img)
         return;

@@ -1,29 +1,31 @@
-include ../../include.mk
-OBJS=slrtoppm.o readslr.o libzxntools.a
+include ../../image.mk
+OBJS=slrtoppm.o readslr.o
+CFLAGS += -I../../libzxnimage -I../../libretroimage
 
-slrtoppm : $(OBJS)
-	$(CC) -o $@ $^ $(LOPTS) -lnetpbm
+all: libretroimage libzxnimage slrtoppm
+
+slrtoppm : $(OBJS) libretroimage libzxnimage
+	$(CC) -o $@ $(OBJS) ../../libzxnimage/libzxnimage.a ../../libretroimage/libretroimage.a -lm $(NETPBM_LIBS)
 
 slrtoppm.o : slrtoppm.c slrtoppm.h
 readslr.o : readslr.c slrtoppm.h
-../libzxntools/libzxntools.a : libzxntools
 
-libzxntools.a : ../libzxntools/libzxntools.a
-	$(CP) ../libzxntools/libzxntools.a .
-
-slrtoppm.h : ../libzxntools/zxntools.h
+slrtoppm.h : ../../libzxnimage/zxntools.h
 	touch $@
 
-.PHONY : clean distclean libzxntools
+libretroimage:
+	$(MAKE) -C ../../libretroimage libretroimage.a
+
+libzxnimage: libretroimage
+	$(MAKE) -C ../../libzxnimage libzxnimage.a
+
+.PHONY : all clean distclean libretroimage libzxnimage
 
 clean :
 	$(RM) $(OBJS)  *~
 
 distclean : clean
 	$(RM) slrtoppm
-
-libzxntools :
-	$(MAKE) -C ../libzxntools
 
 install: all
 	$(CP) slrtoppm $(PREFIX)/bin/

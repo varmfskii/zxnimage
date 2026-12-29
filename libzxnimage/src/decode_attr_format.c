@@ -12,7 +12,7 @@ int decode_attr_format(const uint8_t *data, size_t len,
     size_t ext_len = len - base;
 
     rgba_t defpal[16];
-    zxn_classic_16_palette(defpal, (rgba_t){.p = {0, 0, 0, 255}});
+    classic_16_palette(defpal, (rgba_t){.p = {0, 0, 0, 255}});
     rgba_t pal[ZXN_MAX_PALETTE_COLORS];
     int pal_used = 16;
     int mode = 0; /* 0 classic, 1 ulaplus, 2 ulanext */
@@ -28,7 +28,7 @@ int decode_attr_format(const uint8_t *data, size_t len,
 
     if (ext_len > 0) {
         int is_ulanext = 0;
-        if (zxn_ulanext_tier(ext[0], &ink_n, &paper_n) == 0) {
+        if (ulanext_tier(ext[0], &ink_n, &paper_n) == 0) {
             size_t one = (size_t)ink_n + (ext[0] == 0xFF ? 1u : (size_t)paper_n);
             size_t two = (size_t)ink_n * 2u +
                          (ext[0] == 0xFF ? 1u : (size_t)paper_n * 2u);
@@ -57,14 +57,14 @@ int decode_attr_format(const uint8_t *data, size_t len,
                     }
                 } else {
                     for (int i = 0; i < ink_n; i++)
-                        pal[i] = zxn_9bit_bytes_to_rgb(pb[2 * i], pb[2 * i + 1]);
+                        pal[i] = rgb_from_9bit_bytes(pb[2 * i], pb[2 * i + 1]);
                     if (mask == 0xFF) {
                         pal[256] = decode_8bit(pb[2 * 256]);
                     } else {
                         const uint8_t *pp = pb + (size_t)ink_n * 2;
                         for (int j = 0; j < paper_n; j++)
                             pal[ink_n + j] =
-                                zxn_9bit_bytes_to_rgb(pp[2 * j], pp[2 * j + 1]);
+                                rgb_from_9bit_bytes(pp[2 * j], pp[2 * j + 1]);
                     }
                 }
                 pal_used = n_pal;
@@ -83,9 +83,7 @@ int decode_attr_format(const uint8_t *data, size_t len,
         }
     }
 
-    img_out->x = 256;
-    img_out->y = 192;
-    img_out->dat[0] = malloc((size_t)256 * 192 * sizeof(rgba_t));
+    *img_out = image_alloc(256, 192);
     if (!img_out->dat)
         return -1;
 

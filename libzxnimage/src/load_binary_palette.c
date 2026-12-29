@@ -10,7 +10,7 @@ int load_binary_palette(const uint8_t *buf, size_t len, rgba_t *out,
 	all_bytes_at_most(buf, len, 2, 1)) {
 	int n = (int)(len / 2);
 	for (int i = 0; i < n; i++)
-	    out[i] = zxn_9bit_bytes_to_rgb(buf[2 * i], buf[2 * i + 1]);
+	    out[i] = rgb_from_9bit_bytes(buf[2 * i], buf[2 * i + 1]);
 	*out_n = n;
 	return 0;
     }
@@ -35,7 +35,7 @@ int load_binary_palette(const uint8_t *buf, size_t len, rgba_t *out,
     if (len >= 1 && len <= (size_t)max) {
 	int n = (int)len;
 	for (int i = 0; i < n; i++)
-	    out[i] = zxn_8bit_byte_to_rgb(buf[i]);
+	    out[i] = rgb_from_8bit_byte(buf[i]);
 	*out_n = n;
 	return 0;
     }

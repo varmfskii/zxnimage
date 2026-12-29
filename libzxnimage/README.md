@@ -29,8 +29,8 @@ The generic image, palette, dither and byte packing operations come from
 `libretroimage`.
 
 The generic image, palette, dither and old I/O functions are in
-`libretroimage`. The old `zxn_*` names of those generic functions are kept as
-compatibility wrappers in `libzxnimage`.
+`libretroimage`. `libzxnimage` includes `retroimage.h`, so callers get those
+functions without a second include.
 
 ## Build and test
 
@@ -47,7 +47,7 @@ and `conv.h`. See [../API.md](../API.md) for the full function reference.
 #include "zxnimage.h"
 
 rgb_t img;
-zxn_image_load_ppm("input.ppm", &img);
+image_load_ppm("input.ppm", &img);
 
 zxn_palette_options_t opt;
 zxn_palette_options_default(&opt);
@@ -59,7 +59,7 @@ if (zxn_choose_palette(&img, &opt, &res) == 0) {
     /* res.palette.dat[0..res.palette.l-1], res.method */
 }
 zxn_palette_result_free(&res);
-zxn_image_free(&img);
+image_free(&img);
 ```
 
 Link with both libraries:

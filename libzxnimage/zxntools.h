@@ -7,11 +7,7 @@
 
 #include <stdio.h>
 #include <stdint.h>
-#ifdef PAMPREFIX
-#include <netpbm/pam.h>
-#else
 #include <pam.h>
-#endif
 #include "zxnimage.h"
 
 #endif /* ZXNTOOLS_H */

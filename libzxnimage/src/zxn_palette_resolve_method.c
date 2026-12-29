@@ -14,7 +14,7 @@ const char *zxn_palette_resolve_method(const zxn_palette_options_t *opt)
     if (!isfinite(opt->beta) || !isfinite(opt->weight_power) ||
         !isfinite(opt->bank_weight_power) || !isfinite(opt->bank_min_share))
         return NULL;
-    d = zxn_dither_canonical(opt->dither);
+    d = dither_canonical(opt->dither);
     if (!d)
         return NULL;
     if (opt->bank_weight_power <= 0.0)
@@ -33,10 +33,10 @@ const char *zxn_palette_resolve_method(const zxn_palette_options_t *opt)
         ropt.metric = (retro_metric_t)opt->metric;
         ropt.weight_power = opt->weight_power;
         ropt.seed = opt->seed;
-        return retro_palette_resolve_method(&ropt);
+        return palette_resolve_method(&ropt);
     } else {
         int n_ink, n_pap;
-        if (zxn_ulanext_tier((uint8_t)opt->ulanext_mask, &n_ink, &n_pap) != 0)
+        if (ulanext_tier((uint8_t)opt->ulanext_mask, &n_ink, &n_pap) != 0)
             return NULL;
         if (!zxn_mode_valid(opt->mode))
             return NULL;

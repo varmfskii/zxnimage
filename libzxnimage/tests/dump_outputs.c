@@ -33,46 +33,46 @@ int main(int argc, char **argv)
     if (argc < 3) return 2;
     const char *img_path = argv[1], *dir = argv[2];
     rgb_t img;
-    if (zxn_image_load_ppm(img_path, &img) != 0) return 3;
+    if (image_load_ppm(img_path, &img) != 0) return 3;
     rgba_t pal[16];
     int pn = 0;
-    if (zxn_build_indexed_palette(&img, 16, pal, &pn) != 0 || pn != 16) return 4;
+    if (build_indexed_palette(&img, 16, pal, &pn) != 0 || pn != 16) return 4;
     write_rgb(dir, "pal_indexed16.rgb", pal, 16);
     rgba_t tmp[ZXN_MAX_PALETTE_COLORS];
-    if (zxn_build_nodither_palette(&img, 16, tmp, &pn) != 0) return 4;
+    if (build_nodither_palette(&img, 16, tmp, &pn) != 0) return 4;
     write_rgb(dir, "pal_nodither16.rgb", tmp, pn);
-    if (zxn_build_corner_mediancut_palette(&img, 16, tmp, &pn) != 0) return 4;
+    if (build_corner_palette(&img, 16, tmp, &pn) != 0) return 4;
     write_rgb(dir, "pal_corner16.rgb", tmp, pn);
 
     uint8_t *idx = malloc(256 * 192);
-    if (zxn_legacy_dither_indexed(&img, pal, 16, "bayer", 128.0, idx, NULL) != 0) return 5;
+    if (legacy_dither_indexed(&img, pal, 16, "bayer", 128.0, idx, NULL) != 0) return 5;
     write_bin(dir, "legacy_indexed_bayer.bin", idx, 256 * 192);
-    if (zxn_legacy_dither_indexed(&img, pal, 16, "floyd-steinberg", 128.0, idx, NULL) != 0) return 5;
+    if (legacy_dither_indexed(&img, pal, 16, "floyd-steinberg", 128.0, idx, NULL) != 0) return 5;
     write_bin(dir, "legacy_indexed_fs.bin", idx, 256 * 192);
-    if (zxn_legacy_dither_indexed(&img, pal, 16, "atkinson", 128.0, idx, NULL) != 0) return 5;
+    if (legacy_dither_indexed(&img, pal, 16, "atkinson", 128.0, idx, NULL) != 0) return 5;
     write_bin(dir, "legacy_indexed_atkinson.bin", idx, 256 * 192);
-    if (zxn_legacy_dither_indexed(&img, pal, 16, "none", 128.0, idx, NULL) != 0) return 5;
+    if (legacy_dither_indexed(&img, pal, 16, "none", 128.0, idx, NULL) != 0) return 5;
     write_bin(dir, "legacy_indexed_none.bin", idx, 256 * 192);
 
     uint8_t *packed = malloc(128 * 192), *nib = malloc(256 * 192);
-    if (zxn_legacy_dither_nibble(&img, pal, 16, "bayer", 128.0, packed, nib, NULL) != 0) return 5;
+    if (legacy_dither_nibble(&img, pal, 16, "bayer", 128.0, packed, nib, NULL) != 0) return 5;
     write_bin(dir, "legacy_nibble_bayer.bin", packed, 128 * 192);
     free(packed);
     free(nib);
 
     zxn_attr_ctx_t ctx;
-    if (zxn_attr_ctx_init(&ctx) != 0) return 6;
+    if (attr_ctx_init(&ctx) != 0) return 6;
     uint8_t attrs[24 * 32], scan[192 * 32], grid[24 * 32 * 8], grid2[24 * 32 * 8];
-    if (zxn_choose_attributes(&img, &ctx, 0, attrs) != 24) return 6;
+    if (choose_attributes(&img, &ctx, 0, attrs) != 24) return 6;
     write_bin(dir, "attrs_classic_scr.bin", attrs, 24 * 32);
-    if (zxn_expand_attributes_to_scanlines(attrs, 24, 0, scan) != 0) return 6;
-    if (zxn_legacy_dither_ordered_bayer(&img, scan, &ctx, 1, grid, NULL) != 0) return 6;
+    if (expand_attributes(attrs, 24, 0, scan) != 0) return 6;
+    if (legacy_dither_ordered_bayer(&img, scan, &ctx, 1, grid, NULL) != 0) return 6;
     write_bin(dir, "legacy_ordered_bayer.bin", grid, 24 * 32 * 8);
-    if (zxn_legacy_dither_error_diffusion(&img, scan, &ctx, "floyd-steinberg", 128.0, grid2, NULL) != 0)
+    if (legacy_dither_diffusion(&img, scan, &ctx, "floyd-steinberg", 128.0, grid2, NULL) != 0)
         return 6;
     write_bin(dir, "legacy_error_fs.bin", grid2, 24 * 32 * 8);
     uint8_t scr[6912];
-    if (zxn_pack_zx_screen(grid, attrs, scr) != 0) return 7;
+    if (pack_zx_screen(grid, attrs, scr) != 0) return 7;
     write_bin(dir, "packed_scr.bin", scr, 6912);
 
     static const char *algos[] = {
@@ -82,8 +82,8 @@ int main(int argc, char **argv)
     };
     for (size_t a = 0; a < sizeof(algos) / sizeof(algos[0]); a++) {
         zxn_dither_options_t opt;
-        if (zxn_dither_options_init(&opt, algos[a]) != 0) return 8;
-        if (zxn_dither_palette(&img, pal, 16, &opt, idx, NULL) != 0) return 8;
+        if (dither_options_init(&opt, algos[a]) != 0) return 8;
+        if (dither_palette(&img, pal, 16, &opt, idx, NULL) != 0) return 8;
         char name[128];
         snprintf(name, sizeof(name), "new_pal_%s.bin", algos[a]);
         write_bin(dir, name, idx, 256 * 192);
@@ -97,11 +97,11 @@ int main(int argc, char **argv)
         uint8_t *mask = malloc(n);
         for (size_t i = 0; i < n; i++) { ink[i] = pal[15]; paper[i] = pal[0]; }
         zxn_dither_options_t opt;
-        zxn_dither_options_init(&opt, "floyd-steinberg");
-        if (zxn_dither_pairs(&img, ink, paper, &opt, mask, NULL) != 0) return 9;
+        dither_options_init(&opt, "floyd-steinberg");
+        if (dither_pairs(&img, ink, paper, &opt, mask, NULL) != 0) return 9;
         write_bin(dir, "new_pairs_fs.bin", mask, n);
-        zxn_dither_options_init(&opt, "bayer8");
-        if (zxn_dither_pairs(&img, ink, paper, &opt, mask, NULL) != 0) return 9;
+        dither_options_init(&opt, "bayer8");
+        if (dither_pairs(&img, ink, paper, &opt, mask, NULL) != 0) return 9;
         write_bin(dir, "new_pairs_bayer8.bin", mask, n);
         free(ink); free(paper); free(mask);
     }
@@ -120,8 +120,8 @@ int main(int argc, char **argv)
         zxn_palette_result_free(&res);
     }
 
-    zxn_attr_ctx_free(&ctx);
+    attr_ctx_free(&ctx);
     free(idx);
-    zxn_image_free(&img);
+    image_free(&img);
     return 0;
 }

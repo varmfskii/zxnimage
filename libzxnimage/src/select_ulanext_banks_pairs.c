@@ -10,7 +10,7 @@ int select_ulanext_banks_pairs(const rgb_t *img, int mode_8x1, uint8_t mask,
                                       rgba_t *ink_rgb, rgba_t *pap_rgb, double *cost_out)
 {
     int n_ink, n_pap;
-    zxn_ulanext_tier(mask, &n_ink, &n_pap);
+    ulanext_tier(mask, &n_ink, &n_pap);
     bank_hist_t bh;
     if (bank_hist_build(img, mode_8x1, bits, &bh) != 0)
         return -1;

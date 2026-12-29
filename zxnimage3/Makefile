@@ -1,5 +1,5 @@
 include image.mk
-TARGETS=libzxntools3 ppmtoscr
+TARGETS=libzxnimage3 ppmtoscr
 TASKS=all clean distclean
 PREFIX=$(CURDIR)
 
@@ -23,7 +23,7 @@ install : all
 	rm -f $(PREFIX)/bin/ppmtoslr $(PREFIX)/bin/slrtoppm
 	cd $(PREFIX)/bin && ln -s ppmtosl2 ppmtoslr
 	cd $(PREFIX)/bin && ln -s sl2toppm slrtoppm
-	$(MAKE) -C libzxntools install
+	$(MAKE) -C libzxnimage3 install
 	mkdir -p $(PREFIX)/man/man1 $(PREFIX)/man/man3
 	cp mansrc/*.1 $(PREFIX)/man/man1
 	cp mansrc/*.3 $(PREFIX)/man/man3

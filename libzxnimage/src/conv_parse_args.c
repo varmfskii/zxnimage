@@ -392,7 +392,7 @@ int conv_parse_args(int argc, char **argv, conv_cfg_t *cfg,
         }
     }
 
-    if (cfg->dither_engine == 1 && !zxn_dither_is_legacy(cfg->dither_name)) {
+    if (cfg->dither_engine == 1 && !dither_is_legacy(cfg->dither_name)) {
         fprintf(stderr, "Dither '%s' needs the new engine (use --dither-engine auto or new)\n",
                 cfg->dither_name);
         return -1;

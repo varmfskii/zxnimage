@@ -7,6 +7,17 @@
 #include <stdint.h>
 #include <stdio.h>
 
+/* Version data for the loaded library. */
+#define ZXN_VERSION_DATA { \
+    "libzxnimage", \
+    ZXNIMAGE_VERSION_MAJOR, \
+    ZXNIMAGE_VERSION_MINOR, \
+    ZXNIMAGE_VERSION_PATCH, \
+    ZXNIMAGE_VERSION, \
+    ZXNIMAGE_VERSION_STRING, \
+    ZXNIMAGE_DATE \
+}
+
 /* ZX Spectrum Next internal types and data */
 typedef struct {
     uint8_t attr;
