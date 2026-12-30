@@ -8,6 +8,7 @@ TARGETS=$(LIBS) $(BINARIES)
 TASKS=all clean distclean
 PREFIX ?= /usr/local
 BINDIR ?= $(PREFIX)/bin
+LIBDIR ?= $(PREFIX)/lib
 MANDIR ?= $(PREFIX)/share/man
 EXE ?= $(if $(filter Windows_NT,$(OS)),.exe,)
 
@@ -32,8 +33,8 @@ $(BINARIES:%=all-%): | all-libretroimage all-libzxnimage
 install: all
 	mkdir -p $(DESTDIR)$(BINDIR) $(DESTDIR)$(MANDIR)/man1 $(DESTDIR)$(MANDIR)/man3
 	for file in $(BINARIES); do cp $$file/$$file$(EXE) $(DESTDIR)$(BINDIR)/; done
-	$(MAKE) -C libretroimage install PREFIX="$(PREFIX)" DESTDIR="$(DESTDIR)" INCLUDEDIR="$(PREFIX)/include" LIBDIR="$(PREFIX)/lib"
-	$(MAKE) -C libzxnimage install PREFIX="$(PREFIX)" DESTDIR="$(DESTDIR)" INCLUDEDIR="$(PREFIX)/include" LIBDIR="$(PREFIX)/lib"
+	$(MAKE) -C libretroimage install PREFIX="$(PREFIX)" DESTDIR="$(DESTDIR)" INCLUDEDIR="$(PREFIX)/include" LIBDIR="$(LIBDIR)"
+	$(MAKE) -C libzxnimage install PREFIX="$(PREFIX)" DESTDIR="$(DESTDIR)" INCLUDEDIR="$(PREFIX)/include" LIBDIR="$(LIBDIR)"
 	cp mansrc/*.1 $(DESTDIR)$(MANDIR)/man1/
 	cp mansrc/*.3 $(DESTDIR)$(MANDIR)/man3/
 

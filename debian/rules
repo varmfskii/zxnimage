@@ -3,5 +3,11 @@
 %:
 	dh $@
 
+override_dh_auto_build:
+	$(MAKE) -j"$$(nproc)" USE_NETPBM=1
+
+override_dh_auto_test:
+	$(MAKE) test USE_NETPBM=1
+
 override_dh_auto_install:
-	$(MAKE) install PREFIX=/usr DESTDIR=$(CURDIR)/debian/tmp
+	$(MAKE) install PREFIX=/usr LIBDIR=/usr/lib DESTDIR=$(CURDIR)/debian/tmp USE_NETPBM=1

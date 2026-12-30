@@ -92,8 +92,16 @@ Release archives are built by GitHub Actions for these targets:
 
 Each archive contains `bin`, `lib`, `include`, `share/man/man1`,
 `share/man/man3`, `README.md` and `LICENSE`. The release archives use the
-built-in PBM/PGM/PPM/PAM reader and do not need netpbm at run time. Package
-builds on Arch and Debian use the system netpbm dependency.
+built-in PBM/PGM/PPM/PAM reader and do not need netpbm at run time.
+
+Releases also include Linux packages for x86-64 and aarch64 in these formats:
+
+- Alpine Linux `.apk` (depends on `netpbm`)
+- Debian `.deb` (depends on `libnetpbm11`)
+- Fedora `.rpm` (depends on `netpbm`)
+
+Package builds for Arch, Alpine, Debian and Fedora use the system netpbm
+dependency.
 
 macOS PowerPC binaries need Apple's PowerPC SDK and a cross toolchain such as
 osxcross. The SDK is not redistributable, so it is not part of the automatic

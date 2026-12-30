@@ -13,8 +13,9 @@ compiler, `make` and libm.
 in `libretroimage`. `USE_NETPBM=0` forces the built-in reader and
 `USE_NETPBM=1` fails if netpbm is missing.
 
-Arch and Debian packages use the system netpbm dependency. `PKGBUILD`
-depends on `netpbm`, and `debian/control` uses `libnetpbm11-dev`.
+Distribution packages use the system netpbm dependency. `PKGBUILD` and
+`APKBUILD` depend on `netpbm`, `debian/control` builds with
+`libnetpbm-dev`, and `zxnimage.spec` uses `netpbm-devel` and `netpbm`.
 
 ## Release targets
 
@@ -36,6 +37,31 @@ depends on `netpbm`, and `debian/control` uses `libnetpbm11-dev`.
 The Linux binaries are static musl binaries. They run on Arch Linux (x86-64,
 RISC-V and LoongArch ports) and Debian (armhf and arm64) without a matching
 glibc or netpbm package.
+
+## Distribution packages in releases
+
+The `packages` job in `.github/workflows/release.yml` builds distribution
+packages in distro containers for `x86_64` and `aarch64`:
+
+| Format | Image | Release asset | Runtime dependency |
+| --- | --- | --- | --- |
+| `apk` | `alpine:3.20` | `zxnimage-<version>-r1-<arch>.apk` | `netpbm` |
+| `deb` | `debian:bookworm` | `zxnimage_<version>-1_<debarch>.deb` | `libnetpbm11` (from shlibs) |
+| `rpm` | `fedora:42` | `zxnimage-<version>-1.fc42.<arch>.rpm` | `netpbm` |
+
+These packages use the system netpbm library, not the built-in reader. The
+job runs on tags and on manual workflow runs, and the packages are added to
+the GitHub release with the archives. To build one package by hand on a host
+with Docker, run the script inside the matching image. For example:
+
+```sh
+docker run --rm --platform linux/amd64 -v "$PWD:/work" -w /work \
+    debian:bookworm sh scripts/package-distro.sh deb 3.00.00 x86_64 dist
+```
+
+Use `--platform linux/arm64` with QEMU installed for `aarch64` packages. The
+script installs the build tools, builds and tests the package, installs it in
+the container, and runs `ppmtoscr -V` as a smoke test.
 
 macOS PowerPC is not in the automatic matrix because the old PowerPC Mac
 cannot run a current GitHub Actions runner. On a PowerPC Mac, run:
@@ -140,7 +166,8 @@ machine.
 
 1. Set `Version` in `README.md` and update the version macros in
    `libretroimage/retroimage.h` and `libzxnimage/zxnimage.h`.
-2. Update `debian/changelog` and `PKGBUILD` if needed.
+2. Update `debian/changelog`, `PKGBUILD`, `APKBUILD` and `zxnimage.spec` if
+   needed. The workflow passes the README version to the apk and rpm builds.
 3. Commit the changes.
 4. Create and push a matching tag:
 
@@ -150,8 +177,8 @@ machine.
    ```
 
 The Release workflow checks that the tag matches `README.md`, builds and tests
-all automatic targets, uploads the archives, and creates a GitHub release with
-the archives. You can also run the workflow manually with **Actions** >
+all automatic targets, builds the Linux packages, uploads the archives and
+packages, and creates a GitHub release with them. You can also run the workflow manually with **Actions** >
 **Release** > **Run workflow**. Run it from a tag to publish a release, or
 from a branch to build artifacts only. Add the manually built `macos-ppc`
 archive after the release exists.
@@ -200,9 +227,15 @@ the suffix when it packs the zip.
 
 - Arch Linux: `PKGBUILD` supports `x86_64`, `aarch64`, `riscv64` and `loong64`
   and depends on `netpbm`. Build with `makepkg`.
+- Alpine Linux: `APKBUILD` depends on `netpbm` and builds with `netpbm-dev`.
+  Build with `abuild`.
 - Debian: `debian/` builds the `zxnimage` package with `dpkg-buildpackage`.
-  It builds with `libnetpbm11-dev` and depends on `libnetpbm11-dev` (which
-  pulls in `libnetpbm11`).
+  It builds with `libnetpbm-dev`; `${shlibs:Depends}` adds `libnetpbm11`.
+- Fedora: `zxnimage.spec` builds an RPM with `rpmbuild`. It needs
+  `netpbm-devel` to build and `netpbm` to run.
+
+The release workflow builds `apk`, `deb` and `rpm` packages for `x86_64` and
+`aarch64` with `scripts/package-distro.sh`.
 
 The CI workflow runs the same build and test matrix for pushes and pull
 requests. It also builds and tests the netpbm backend on Ubuntu.

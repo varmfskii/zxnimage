@@ -1,4 +1,4 @@
-bin/*
-lib/*
-include/*
-share/man/*
+usr/bin/*
+usr/lib/*
+usr/include/*
+usr/share/man/*

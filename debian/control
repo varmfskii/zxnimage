@@ -5,7 +5,7 @@ Maintainer: Theodore (Alex) Evans <varmfskii@gmail.com>
 Rules-Requires-Root: no
 Build-Depends:
  debhelper-compat (= 13),
- libnetpbm11-dev
+ libnetpbm-dev
 Standards-Version: 4.6.1
 Homepage: https://github.com/varmfskii/zxnimage
 Vcs-Browser: https://github.com/varmfskii/zxnimage
@@ -16,7 +16,6 @@ Architecture: any
 Depends:
  ${shlibs:Depends},
  ${misc:Depends},
- libnetpbm11-dev,
 Description: Image tools for ZX Spectrum Next files
  A set of command line tools and C libraries to convert images to and from
  ZX Spectrum, TS2068 and ZX Spectrum Next screen formats. It uses PPM, PGM,
