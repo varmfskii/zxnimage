@@ -7,7 +7,7 @@ OBJS := ppmtosl2.o
 all: libretroimage libzxnimage ppmtosl2
 
 ppmtosl2: $(OBJS) libretroimage libzxnimage
-	$(CC) $(LDFLAGS) -o $@ $(OBJS) ../libzxnimage/libzxnimage.a ../libretroimage/libretroimage.a -lm $(NETPBM_LIBS)
+	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(TOOL_LIBS) -lm $(NETPBM_LIBS)
 
 ppmtosl2.o: ppmtosl2.c ../libzxnimage/conv.h
 	$(CC) $(CFLAGS) -I../libzxnimage -I../libretroimage -c -o $@ $<

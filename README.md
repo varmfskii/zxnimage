@@ -101,7 +101,8 @@ Releases also include Linux packages for x86-64 and aarch64 in these formats:
 - Fedora `.rpm` (depends on `netpbm`)
 
 Package builds for Arch, Alpine, Debian and Fedora use the system netpbm
-dependency.
+dependency. On Linux the packaged tools link the versioned shared libraries
+`libzxnimage.so.3` and `libretroimage.so.3`.
 
 macOS PowerPC binaries need Apple's PowerPC SDK and a cross toolchain such as
 osxcross. The SDK is not redistributable, so it is not part of the automatic

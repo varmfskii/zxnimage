@@ -7,7 +7,7 @@ OBJS := shctoppm.o
 all: libretroimage libzxnimage shctoppm
 
 shctoppm: $(OBJS) libretroimage libzxnimage
-	$(CC) $(LDFLAGS) -o $@ $(OBJS) ../libzxnimage/libzxnimage.a ../libretroimage/libretroimage.a -lm $(NETPBM_LIBS)
+	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(TOOL_LIBS) -lm $(NETPBM_LIBS)
 
 shctoppm.o: shctoppm.c ../libzxnimage/conv.h
 	$(CC) $(CFLAGS) -I../libzxnimage -I../libretroimage -c -o $@ $<

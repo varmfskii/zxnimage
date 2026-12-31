@@ -43,5 +43,6 @@ make install PREFIX=/usr LIBDIR=%{_libdir} DESTDIR=%{buildroot} USE_NETPBM=1
 %{_includedir}/conv.h
 %{_libdir}/*.a
 %{_libdir}/*.so
+%{_libdir}/*.so.*
 %{_mandir}/man1/*
 %{_mandir}/man3/*

@@ -49,7 +49,9 @@ packages in distro containers for `x86_64` and `aarch64`:
 | `deb` | `debian:bookworm` | `zxnimage_<version>-1_<debarch>.deb` | `libnetpbm11` (from shlibs) |
 | `rpm` | `fedora:42` | `zxnimage-<version>-1.fc42.<arch>.rpm` | `netpbm` |
 
-These packages use the system netpbm library, not the built-in reader. The
+These packages use the system netpbm library, not the built-in reader. On
+Linux the tools link the versioned shared libraries `libzxnimage.so.3` and
+`libretroimage.so.3`, which are installed in the same package. The
 job runs on tags and on manual workflow runs, and the packages are added to
 the GitHub release with the archives. To build one package by hand on a host
 with Docker, run the script inside the matching image. For example:

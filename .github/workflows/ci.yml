@@ -85,7 +85,7 @@ jobs:
           set -eu
           make -j"$(nproc)" USE_NETPBM=auto
           make test USE_NETPBM=auto
-          ldd ppmtoscr/ppmtoscr | grep -q libnetpbm
+          ldd getpalette/getpalette | grep -q libnetpbm
 
   windows:
     name: Windows ${{ matrix.target }}

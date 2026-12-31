@@ -7,7 +7,7 @@ CFLAGS += -I../libzxnimage -I../libretroimage
 all: libretroimage libzxnimage paltoppm
 
 paltoppm : $(OBJS) libretroimage libzxnimage
-	$(CC) $(LDFLAGS) -o $@ $(OBJS) ../libzxnimage/libzxnimage.a ../libretroimage/libretroimage.a -lm $(NETPBM_LIBS)
+	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(TOOL_LIBS) -lm $(NETPBM_LIBS)
 
 paltoppm.o : paltoppm.c paltoppm.h
 

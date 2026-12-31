@@ -7,7 +7,7 @@ CFLAGS += -I../libzxnimage -I../libretroimage
 all: libretroimage libzxnimage pbmtoshr
 
 pbmtoshr : $(OBJS) libretroimage libzxnimage
-	$(CC) $(LDFLAGS) -o $@ $(OBJS) ../libzxnimage/libzxnimage.a ../libretroimage/libretroimage.a -lm $(NETPBM_LIBS)
+	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(TOOL_LIBS) -lm $(NETPBM_LIBS)
 
 pbmtoshr.o : pbmtoshr.c pbmtoshr.h
 bmtoshr.o : bmtoshr.c pbmtoshr.h

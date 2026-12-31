@@ -26,7 +26,18 @@ else
 SHLIB_EXT := so
 BUILD_SHARED ?= 1
 endif
+SHLIB_MAJOR := 3
+SHLIB_VERSION := 3.0.0
 SHLIB := libretroimage.$(SHLIB_EXT)
+ifeq ($(UNAME_S),Darwin)
+SHLIB_SONAME := $(SHLIB)
+SHLIB_FILE := $(SHLIB)
+SHLIB_LINK := $(SHLIB)
+else
+SHLIB_SONAME := libretroimage.so.$(SHLIB_MAJOR)
+SHLIB_FILE := libretroimage.so.$(SHLIB_VERSION)
+SHLIB_LINK := $(SHLIB_SONAME)
+endif
 
 SRC := $(sort $(wildcard src/*.c))
 OBJ = $(SRC:src/%.c=build/%.o)
@@ -49,12 +60,18 @@ build/pic/%.o: src/%.c retroimage.h src/retro_internal.h src/legacy_pam.h
 libretroimage.a: $(OBJ)
 	$(AR) cr $@ $^
 
+ifeq ($(BUILD_SHARED),1)
+libretroimage.a: | $(SHLIB)
+endif
+
 ifeq ($(UNAME_S),Darwin)
 $(SHLIB): $(PIC_OBJ)
-	$(CC) -dynamiclib $(LDFLAGS) -install_name @rpath/$(SHLIB) -o $@ $^ $(LDLIBS)
+	$(CC) -dynamiclib $(LDFLAGS) -install_name @rpath/$(SHLIB) -o $(SHLIB_FILE) $^ $(LDLIBS)
 else
 $(SHLIB): $(PIC_OBJ)
-	$(CC) -shared $(LDFLAGS) -o $@ $^ $(LDLIBS)
+	$(CC) -shared $(LDFLAGS) -Wl,-soname,$(SHLIB_SONAME) -o $(SHLIB_FILE) $^ $(LDLIBS)
+	ln -sf $(SHLIB_FILE) $(SHLIB_LINK)
+	ln -sf $(SHLIB_LINK) $(SHLIB)
 endif
 
 test: libretroimage.a tests/test_libretroimage.c
@@ -67,10 +84,12 @@ install: all
 	cp retroimage.h $(DESTDIR)$(INCLUDEDIR)/
 	@if [ "$(NETPBM_USING)" = "0" ]; then cp ../include/pam.h $(DESTDIR)$(INCLUDEDIR)/; fi
 	cp libretroimage.a $(DESTDIR)$(LIBDIR)/
-	@if [ -f $(SHLIB) ]; then cp $(SHLIB) $(DESTDIR)$(LIBDIR)/; fi
+	@if [ -f $(SHLIB_FILE) ]; then cp $(SHLIB_FILE) $(DESTDIR)$(LIBDIR)/; fi
+	@if [ -f $(SHLIB_FILE) ] && [ "$(SHLIB_LINK)" != "$(SHLIB_FILE)" ]; then ln -sf $(SHLIB_FILE) $(DESTDIR)$(LIBDIR)/$(SHLIB_LINK); fi
+	@if [ -f $(SHLIB_FILE) ] && [ "$(SHLIB)" != "$(SHLIB_LINK)" ]; then ln -sf $(SHLIB_LINK) $(DESTDIR)$(LIBDIR)/$(SHLIB); fi
 
 clean:
-	rm -rf build libretroimage.a libretroimage.$(SHLIB_EXT) libretroimage.so libretroimage.dylib
+	rm -rf build libretroimage.a libretroimage.$(SHLIB_EXT) libretroimage.so libretroimage.so.* libretroimage.dylib
 
 distclean: clean
 
